@@ -1,41 +1,20 @@
 # Skill: dpapi-secret-handling
 
 ## 用途
-パスワード・機密情報を安全に扱うパターン。
+パスワード・機密情報の現行の扱いを確認するためのメモ。
+ファイル名は過去の DPAPI 設計の名残だが、現在アプリ独自の暗号化保護層は存在しない。
 
-## 実装場所
-`src/MWC.Platform.Windows/DpapiSecretProtector.cs`
-
-## 必須パターン
-
-### SecureString → 使用 → ゼロクリア
-```csharp
-IntPtr ptr = Marshal.SecureStringToGlobalAllocUnicode(secureStr);
-try
-{
-    string plain = Marshal.PtrToStringUni(ptr) ?? "";
-    // ← ここでだけ plain を使う
-}
-finally
-{
-    Marshal.ZeroFreeGlobalAllocUnicode(ptr);  // 必須
-}
-```
-
-### DPAPI 保護
-```csharp
-// 保護: byte[] plaintext → byte[] ciphertext
-byte[] cipher = ProtectedData.Protect(plain, Entropy, DataProtectionScope.CurrentUser);
-
-// 復号: byte[] ciphertext → byte[] plaintext
-byte[] plain  = ProtectedData.Unprotect(cipher, Entropy, DataProtectionScope.CurrentUser);
-```
+## 現行の実態
+- パスフレーズはアプリ独自のファイルへ保存しない
+- `ProfileXmlBuilder` が生成した XML を `WlanSetProfile` へ直接渡し、Windows の WLAN プロファイルとして OS 管理下に保存する
+- 接続処理中のパスフレーズはメモリ上で通常の文字列として扱われる
+- アプリ独自の DPAPI 保護、`SecureString`、使用後ゼロクリアは実装されていない。ドキュメントやレビュー指摘で「実装済み」と書いてはいけない
 
 ## 禁止事項
-- `string` 型でパスワードを長期保持しない
-- Temp ファイルにパスワードを書き出さない
+- Temp ファイルにパスワードやプロファイル XML を書き出さない
 - ログ/例外メッセージにパスワードを含めない
-- `DataProtectionScope.LocalMachine` は使わない(別ユーザーが読める)
+- パスワードをアプリ独自の設定ファイル・履歴ファイル・エクスポートへ保存しない
 
-## テスト
-純粋な単体テストはOS依存なので `[Fact(Skip="requires Windows")]` で管理。
+## 変更時の確認
+- 保存経路を変える場合は、先に ADR と脅威モデルを更新する
+- ドキュメントは実装済みの挙動だけを記述する

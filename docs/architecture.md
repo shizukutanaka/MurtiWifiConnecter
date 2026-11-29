@@ -13,7 +13,6 @@
   ─────────────────────────────────────────────
   MWC.Platform.Windows                             プラットフォーム層
   ├─ WindowsWifiService (ManagedNativeWifi)
-  ├─ DpapiSecretProtector
   └─ HttpConnectivityChecker
   ─────────────────────────────────────────────
   MWC.Core                                         ドメイン層

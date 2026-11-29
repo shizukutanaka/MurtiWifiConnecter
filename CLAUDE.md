@@ -12,14 +12,13 @@
 src/
   MWC.Core/              ← プラットフォーム非依存。テスト容易。
     Models/                  認証方式 enum、WifiNetwork record 等
-    Abstractions/            IWifiService, ISecretProtector, IConnectivityChecker
+    Abstractions/            IWifiService, IConnectivityChecker
     Profile/                 ProfileXmlBuilder ★ 心臓部
                              WifiUri (Wi-Fi QR コード)
 
   MWC.Platform.Windows/  ← ManagedNativeWifi 経由の Win 実装
     WindowsWifiService       スキャン/接続/プロファイル
     ConnectionWaiter         WlanNotification で実完了待機
-    DpapiSecretProtector     パスワード暗号化
     HttpConnectivityChecker  msftconnecttest 疎通確認
 
   MWC.App/               ← WPF UI。MVVM。
@@ -106,7 +105,7 @@ installer/
 ### Skill ディレクトリ
 `.claude/skills/` 配下:
 - `wifi-profile-xml-builder.md` ← 認証方式別の XML 雛形
-- `dpapi-secret-handling.md`     ← SecureString 取扱
+- `dpapi-secret-handling.md`     ← 秘密情報の保存経路と禁止事項(ファイル名は歴史的理由)
 - `wpf-accessibility-review.md`  ← AutomationProperties 検証
 - `wlan-notification-handler.md` ← 通知待機実装パターン
 - `gstack-release.md`            ← リリースワークフロー

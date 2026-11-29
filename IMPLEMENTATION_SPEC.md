@@ -21,7 +21,7 @@ MWC is a commercially-polished, multi-platform Wi-Fi management tool (.NET 9, WP
 | Aspect | Status | Evidence |
 |--------|--------|----------|
 | **State Management** | ✅ Excellent | ConnectionExecutor single-entry-point; per-adapter semaphore locking; atomic file ops in SettingsService |
-| **Platform Abstraction** | ✅ Clean | IWifiService/ISecretProtector/IConnectivityChecker; Core layer has zero platform dependencies |
+| **Platform Abstraction** | ✅ Clean | IWifiService/IConnectivityChecker; Core layer has zero platform dependencies |
 | **Async/Concurrency** | ✅ Sound | Proper CancellationToken plumbing; `async void` guarded with try-catch; SemaphoreSlim for critical sections |
 | **Threading** | ✅ Safe | Double-lock pattern (memory + disk I/O); all _entries reads protected |
 | **Error Recovery** | ✅ Defensive | Beacon/IE parsers never throw; malformed input gracefully degraded |
@@ -310,7 +310,7 @@ Services ground in peer-reviewed papers:
 - TroubleshootingHelper (0ae3831)
 
 ### Platform Services (Windows reviewed)
-✅ WindowsWifiService (ChannelToFreq correctly defensive), ConnectionWaiter, DpapiSecretProtector, HttpConnectivityChecker, WlanBssIeProvider.
+✅ WindowsWifiService (ChannelToFreq correctly defensive), ConnectionWaiter, HttpConnectivityChecker, WlanBssIeProvider.
 
 ### App Services (WPF reviewed)
 ✅ NotificationService (CS1529 fixed in 6fc1127), AdapterFailoverService (PII fixed in 6fc1127), ThemeService (IDisposable added in eb1a3c4), AutoReconnectService, SystemTrayService, SettingsService, JumpListService.

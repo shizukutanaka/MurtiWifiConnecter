@@ -75,7 +75,6 @@ public static partial class Program
             .AddSimpleConsole(o => { o.SingleLine = true; o.IncludeScopes = false; })
             .SetMinimumLevel(LogLevel.Warning));
         sc.AddSingleton<IConnectivityChecker, HttpConnectivityChecker>();
-        sc.AddSingleton<ISecretProtector, DpapiSecretProtector>();
         sc.AddSingleton<IWifiService, WindowsWifiService>();
         sc.AddSingleton<NetworkHistoryService>();
         sc.AddSingleton<NetworkQualityService>();
