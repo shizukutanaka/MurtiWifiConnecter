@@ -1,6 +1,6 @@
 # ADR-0002: DPAPI for Secret Protection
 
-- Status: Accepted
+- Status: Superseded (2026-11-30; アプリ独自の秘密保護層は削除され、パスフレーズは Windows の WLAN プロファイルとして OS 管理下に保存される)
 - Date: 2026-04-25
 
 ## Context
@@ -16,8 +16,8 @@ WiFi パスフレーズ等の機密情報を保存する必要がある(「保�
 **Windows DPAPI (`ProtectedData.Protect`)** を `DataProtectionScope.CurrentUser` で使用。アプリ識別エントロピー(`"WiFix-v1"` 8 バイト)を追加。
 
 > **2026-09 訂正**: 以前の版はこのエントロピー文字列を `"MWC-v1"`(6 バイト、
-> 「8 バイト」という記載自体とも矛盾)と誤記していた。実装
-> (`src/MWC.Platform.Windows/DpapiSecretProtector.cs`)は一貫して `"WiFix-v1"` を使っている
+> 「8 バイト」という記載自体とも矛盾)と誤記していた。当時の実装は
+> 一貫して `"WiFix-v1"` を使っていた
 > ——`docs/FEATURE-AUDIT.md` が指摘する通り、リブランド前の旧製品名の残骸と見られる。
 > **この文字列は既存ユーザーの暗号化済みデータのため絶対に変更してはならない**
 > (CLAUDE.md 必須事項・`docs/AI-SESSION-HANDBOOK.md` 変更禁止リスト)。ここは

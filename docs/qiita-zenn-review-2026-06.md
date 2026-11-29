@@ -543,7 +543,7 @@ R10 に続き脅威モデル視点で機密の永続化/露出経路を監査。
 
 | 項目 | 現状 | 判定 |
 |------|------|------|
-| **DPAPI 保護スコープ** | `DpapiSecretProtector` は `DataProtectionScope.CurrentUser` + 固定 Entropy ("WiFix-v1")。同一 PC の別ユーザーは復号不可 | ✅ 正しい |
+| **DPAPI 保護スコープ** | パスフレーズはアプリ独自に暗号化保存せず、`WlanSetProfile` 経由で Windows の WLAN プロファイルとして OS 管理下に保存される。アプリ独自の DPAPI 保護層は存在しない | ✅ 実態を反映 |
 | **パストラバーサル** | `Path.Combine` は全て定数 (logs/config/exe)。SSID・プロファイル名・アダプタ名からパスを構築する箇所なし。QR 保存の `SaveFileDialog` 既定名は `ValidateNames=true` (既定) が不正文字を拒否 | ✅ 該当なし |
 | **クリップボード機密露出** | `QrCodeDialog.OnCopy` が**パスフレーズを含む WIFI: URI** を `Clipboard.SetText` で素のままコピー→Win+V 履歴・クラウド同期に残存 | ⚠ **実バグ → 修正** |
 | **書式文字列インジェクション** | `string.Format` の書式引数は全て resx 由来の `CompositeFormat` (制御済)。SSID/ユーザー入力をテンプレートに渡す箇所なし | ✅ 該当なし |

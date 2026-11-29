@@ -167,7 +167,6 @@ dotnet test    MWC.sln                    # 925 test methods
                   ↓
        MWC.Platform.Windows
        ├─ WindowsWifiService (ManagedNativeWifi)
-       ├─ DpapiSecretProtector
        └─ HttpConnectivityChecker
                   ↓
         MWC.Core (platform-agnostic)
@@ -188,9 +187,9 @@ dotnet test    MWC.sln                    # 925 test methods
 
 ## セキュリティ
 
-- パスワードは **DPAPI** (CurrentUser scope + アプリエントロピー) で保護
+- パスフレーズは `WlanSetProfile` 経由で Windows の WLAN プロファイルとして OS 管理下に保存される。MWC が独自のファイルへ保存することはない
 - `netsh.exe` / WMI を一切使わず WlanAPI 直叩き (コマンドインジェクション面ゼロ)
-- `SecureString` + 使用直後ゼロクリア
+- 接続処理中のパスフレーズはメモリ上で通常の文字列として扱う
 - ※ **Sigstore keyless signing** + **SLSA provenance** + CycloneDX SBOM は
   `.github/workflows/release.yml` に設置済みだが、**まだ一度も実行されていない**。
   最初のリリースを切るまで、

@@ -7,15 +7,6 @@ using MWC.Core.Models;
 namespace MWC.Core.Abstractions;
 
 /// <summary>
-/// パスワード等の永続化保護(Win=DPAPI、テスト=メモリ)
-/// </summary>
-public interface ISecretProtector
-{
-    byte[] Protect(byte[] plaintext);
-    byte[] Unprotect(byte[] ciphertext);
-}
-
-/// <summary>
 /// 実接続後のインターネット疎通確認
 /// </summary>
 public interface IConnectivityChecker

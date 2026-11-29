@@ -55,7 +55,6 @@ public partial class App : Application
             {
                 // プラットフォーム層
                 s.AddSingleton<IConnectivityChecker, HttpConnectivityChecker>();
-                s.AddSingleton<ISecretProtector, DpapiSecretProtector>();
                 s.AddSingleton<IWifiService, WindowsWifiService>();
 
                 // Coreサービス

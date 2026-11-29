@@ -4,7 +4,7 @@
 //  なぜ在るか:
 //    Platform.Windows は Windows API と ManagedNativeWifi (NuGet) に依存するため
 //    Linux のサンドボックスではコンパイルできない。しかし `MWC.Cli/Program.cs` は
-//    DI 登録で 3 つの型名を参照するだけで、それが解決できないと **CLI 全体の
+//    DI 登録で 2 つの型名を参照するだけで、それが解決できないと **CLI 全体の
 //    ハンドラ本体が束縛されず**、Core の API 誤用が一切検出できなくなる
 //    (実験で確認済み: 存在しないメンバ名を入れてもエラーが出なかった)。
 //
@@ -50,12 +50,6 @@ public sealed class WindowsWifiService : IWifiService
 
     public IAsyncEnumerable<WifiEvent> SubscribeEventsAsync(CancellationToken ct = default)
         => throw new NotSupportedException("type-check stub");
-}
-
-public sealed class DpapiSecretProtector : ISecretProtector
-{
-    public byte[] Protect(byte[] plaintext) => throw new NotSupportedException("type-check stub");
-    public byte[] Unprotect(byte[] ciphertext) => throw new NotSupportedException("type-check stub");
 }
 
 public sealed class HttpConnectivityChecker : IConnectivityChecker

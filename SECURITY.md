@@ -29,8 +29,8 @@
 ## セキュリティ設計
 
 ### 機密情報保護
-- パスワードは **DPAPI** (`DataProtectionScope.CurrentUser`) で暗号化
-- メモリ上は `SecureString`、使用直後 `Marshal.ZeroFreeGlobalAllocUnicode`
+- パスフレーズは `WlanSetProfile` 経由で Windows の WLAN プロファイルとして OS 管理下に保存される。MWC が独自のファイルへ保存することはない
+- 接続処理中のパスフレーズはメモリ上で通常の文字列として扱う
 - 一時ファイルへのプロファイル書出は **行わない**(`WlanSetProfile` 直渡し)
 
 ### 入力検証

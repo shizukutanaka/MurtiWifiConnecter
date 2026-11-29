@@ -316,7 +316,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   requires `MWC.App.Views`, and the rest need view models, `KeyboardShortcutService` or FsCheck.
 - **`MWC.Platform.Windows` is now partly type-checked — the first time any of it has been
   compiled.** `HttpConnectivityChecker` needs only `HttpClient` and compiles with no stub at all;
-  `DpapiSecretProtector` needs only `ProtectedData`, which is Windows-only and absent from the
+  the DPAPI secret-protection component needs only `ProtectedData`, which is Windows-only and absent from the
   installed reference packs. The remaining four files need ManagedNativeWifi and are deliberately
   left alone: stubbing a third-party WLAN API means **inferring its surface from the code being
   checked**, so passing would only confirm that the calls match my guess, and a wrong guess fails
