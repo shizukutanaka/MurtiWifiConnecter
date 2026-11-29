@@ -82,26 +82,53 @@ public sealed class WindowsWifiService : IWifiService
     /// 許可が必要。未許可だと Native Wifi が <see cref="UnauthorizedAccessException"/> を
     /// 投げ、列挙結果が空になる。本実装はこれを区別して実用的な案内をログに出す。
     /// </summary>
-    [SuppressMessage("Design", "CA1031:Do not catch general exception types",
-        Justification = "Scan is best-effort by design: the trigger call, BSS/IE enrichment and enumeration each degrade to partial or empty results instead of throwing (see the class doc: API differences are absorbed by try/catch).")]
     public async Task<IReadOnlyList<WifiNetwork>> ScanAsync(
         Guid adapterId, CancellationToken ct = default)
     {
+        var outcome = await ScanWithStatusAsync(adapterId, ct);
+        return outcome.Networks;
+    }
+
+    /// <summary>
+    /// スキャン結果に失敗分類を付けて返す。Windows 11 24H2+ で位置情報許可が
+    /// 無い場合の空結果を「0件の成功」と区別する。
+    /// </summary>
+    [SuppressMessage("Design", "CA1031:Do not catch general exception types",
+        Justification = "Scan is best-effort by design: the trigger call, BSS/IE enrichment and enumeration each degrade to partial or empty results instead of throwing (see the class doc: API differences are absorbed by try/catch). Failures are surfaced through ScanOutcome.")]
+    public async Task<ScanOutcome> ScanWithStatusAsync(
+        Guid adapterId, CancellationToken ct = default)
+    {
+        var scanError = ScanError.None;
         try
         {
             // 実 API に (Guid, TimeSpan, CancellationToken) のオーバーロードは無い
             // (3.0.2 実物で確認)。アダプターを指定する形は
             // (ScanMode, IEnumerable<Guid>, TimeSpan, CancellationToken) を使う。
-            await NativeWifi.ScanNetworksAsync(
-                ScanMode.All, new[] { adapterId }, TimeSpan.FromSeconds(8), ct);
+            // interfaceIds は ScanMode.OnlySpecified の時だけ効く。
+            var scanTimeout = TimeSpan.FromSeconds(8);
+            var scannedIds = await NativeWifi.ScanNetworksAsync(
+                ScanMode.OnlySpecified, new[] { adapterId }, scanTimeout, ct);
+            ct.ThrowIfCancellationRequested();
+            if (!scannedIds.Contains(adapterId))
+            {
+                // ManagedNativeWifi は scan_fail / timeout を例外ではなく
+                // 「成功した interface ID の一覧からの欠落」として返す。
+                _log.LogWarning("Wi-Fi scan did not complete for adapter {AdapterId} within {Timeout}", adapterId, scanTimeout);
+                scanError = ScanError.Failed;
+            }
         }
         catch (OperationCanceledException) { throw; }
         catch (UnauthorizedAccessException ex)
         {
             _log.LogWarning(ex, "Wi-Fi scan denied — grant Location permission in " +
                 "Windows Settings > Privacy & security > Location (required on Windows 11 24H2+).");
+            scanError = ScanErrorClassifier.Classify(ex);
         }
-        catch (Exception ex) { _log.LogWarning(ex, "ScanNetworks warning"); }
+        catch (Exception ex)
+        {
+            _log.LogWarning(ex, "ScanNetworks warning");
+            scanError = ScanErrorClassifier.Classify(ex);
+        }
 
         try
         {
@@ -162,14 +189,15 @@ public sealed class WindowsWifiService : IWifiService
             try
             {
                 var rawBeacons = _ieProvider.GetRawBeacons(adapterId);
-                return _enrichment.Enrich(marked, rawBeacons);
+                return new ScanOutcome(_enrichment.Enrich(marked, rawBeacons), scanError);
             }
             catch (Exception ex)
             {
                 _log.LogDebug(ex, "Beacon IE enrichment skipped");
-                return marked;
+                return new ScanOutcome(marked, scanError);
             }
         }
+        catch (OperationCanceledException) { throw; }
         catch (UnauthorizedAccessException ex)
         {
             // Windows 11 24H2+ gates network enumeration behind the Location
@@ -177,12 +205,12 @@ public sealed class WindowsWifiService : IWifiService
             // diagnosable rather than reported as a generic failure.
             _log.LogWarning(ex, "Wi-Fi network enumeration denied — grant Location permission in " +
                 "Windows Settings > Privacy & security > Location (required on Windows 11 24H2+).");
-            return Array.Empty<WifiNetwork>();
+            return new ScanOutcome(Array.Empty<WifiNetwork>(), ScanErrorClassifier.Classify(ex));
         }
         catch (Exception ex)
         {
             _log.LogError(ex, "EnumerateAvailableNetworks failed");
-            return Array.Empty<WifiNetwork>();
+            return new ScanOutcome(Array.Empty<WifiNetwork>(), ScanErrorClassifier.Classify(ex));
         }
     }
 

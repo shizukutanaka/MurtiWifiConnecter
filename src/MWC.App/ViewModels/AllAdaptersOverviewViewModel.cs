@@ -153,7 +153,15 @@ public sealed partial class AdapterPanelViewModel : ObservableObject
         IsScanning = true;
         try
         {
-            var rawNets = await _wifi.ScanAsync(_adapter.Id);
+            var scan = await _wifi.ScanWithStatusAsync(_adapter.Id);
+            if (scan.Error is not ScanError.None)
+            {
+                StatusMessage = scan.Error is ScanError.PermissionDenied
+                    ? MWC.App.Resources.L.ErrorScanPermissionDenied
+                    : MWC.App.Resources.L.ErrorScanFailed;
+                return;
+            }
+            var rawNets = scan.Networks;
             // OWE Transition Mode: 同一 SSID の Open ビーコンは後方互換用のプレースホルダーであり
             // (RFC 8110)、OWE 対応クライアントは常に暗号化された OWE 側を使うべき。重複表示を防ぐ。
             var nets = new OweSelectionService().ApplyOwePreference(rawNets);

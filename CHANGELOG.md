@@ -10,6 +10,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **Scan failures no longer masquerade as a successful scan with zero networks (audit H-4).**
+  `IWifiService` now has `ScanWithStatusAsync`, returning a `ScanOutcome` with
+  `None`/`PermissionDenied`/`Failed`; `WindowsWifiService` classifies the Windows 11 24H2+
+  Location-permission failure instead of swallowing it as an empty successful scan. The main GUI
+  banner and all-adapters panel now show actionable scan-error text, and CLI `mwc scan` writes the
+  reason to stderr and exits nonzero. Existing internal `ScanAsync` callers are unchanged. The
+  Windows scan request uses ManagedNativeWifi 3.0.2's real `ScanMode.OnlySpecified` overload and
+  treats the documented missing-interface-ID result (scan failure or timeout) as `Failed`; the
+  offline type-check stub was aligned with that API. The new GUI strings are fully written in
+  English and Japanese; other locales intentionally contain the English text as a temporary
+  translation placeholder for a later translation pass.
 - **`EapAuthStatsService` tests were not hermetic: they read and wrote the real
   user store (`%LocalAppData%/MWC/eap-stats.json`), so they failed on any machine
   where the file already held entries for their fixed SSIDs** — measured

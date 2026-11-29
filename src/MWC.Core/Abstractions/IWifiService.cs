@@ -1,8 +1,10 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using System.Threading.Tasks;
 using MWC.Core.Models;
+using MWC.Core.Services;
 
 namespace MWC.Core.Abstractions;
 
@@ -31,6 +33,29 @@ public interface IWifiService
     /// 行を返すと重複キーで例外/履歴破損を招く。
     /// </summary>
     Task<IReadOnlyList<WifiNetwork>> ScanAsync(Guid adapterId, CancellationToken ct = default);
+
+    /// <summary>
+    /// 指定アダプターでスキャン実行→結果取得し、失敗分類も返す。
+    /// 既定実装は従来の <see cref="ScanAsync"/> へ委譲し、投げられた業務例外を
+    /// 結果型へ変換する。キャンセルと致命的例外は従来どおり再送出する。
+    /// </summary>
+    [SuppressMessage("Design", "CA1031:Do not catch general exception types",
+        Justification = "This is the service boundary that converts implementation-specific scan failures into the ScanOutcome result type; cancellation and fatal exceptions are excluded.")]
+    async Task<ScanOutcome> ScanWithStatusAsync(Guid adapterId, CancellationToken ct = default)
+    {
+        try
+        {
+            var networks = await ScanAsync(adapterId, ct).ConfigureAwait(false);
+            return new ScanOutcome(networks, ScanError.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException
+                                   and not OutOfMemoryException
+                                   and not StackOverflowException
+                                   and not ThreadAbortException)
+        {
+            return new ScanOutcome(Array.Empty<WifiNetwork>(), ScanErrorClassifier.Classify(ex));
+        }
+    }
 
     /// <summary>プロファイル登録(冪等)</summary>
     Task<bool> RegisterProfileAsync(Guid adapterId, string profileXml, bool overwrite, CancellationToken ct = default);

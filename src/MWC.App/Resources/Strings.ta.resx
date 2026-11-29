@@ -34,6 +34,8 @@
   <data name="Label_NetworksNotFound"><value>நெட்வொர்க் கிடைக்கவில்லை</value></data>
   <data name="Label_RetryHint"><value>புதுப்பிக்கவும் அல்லது சிறிது நேரம் கழித்து மீண்டும் முயற்சிக்கவும்.</value></data>
   <data name="Error_Unexpected"><value>எதிர்பாராத பிழை: {0}</value></data>
+  <data name="Error_ScanPermissionDenied"><value>Wi-Fi scanning requires Location permission. In Windows Settings, go to Privacy &amp; security > Location and allow location access.</value></data>
+  <data name="Error_ScanFailed"><value>Wi-Fi scan failed. Try scanning again.</value></data>
   <data name="Status_Deleted"><value>நீக்கப்பட்டது: {0}</value></data>
   <data name="Status_DeleteFailed"><value>நீக்குதல் தோல்வியடைந்தது: {0}</value></data>
   <data name="Captive_SignInRequired"><value>உள்நுழைவு தேவை</value></data>

@@ -144,8 +144,16 @@ public sealed partial class AdapterViewModel : ObservableObject
         IsScanning = true;
         try
         {
-            var nets = await _wifi.ScanAsync(_adapter.Id);
+            var scan = await _wifi.ScanWithStatusAsync(_adapter.Id);
+            if (scan.Error is not ScanError.None)
+            {
+                ScanErrorMessage = scan.Error is ScanError.PermissionDenied
+                    ? MWC.App.Resources.L.ErrorScanPermissionDenied
+                    : MWC.App.Resources.L.ErrorScanFailed;
+                return;
+            }
             ScanErrorMessage = "";
+            var nets = scan.Networks;
 
             // OUI解決 + 信号履歴記録
             _history.Record(nets);

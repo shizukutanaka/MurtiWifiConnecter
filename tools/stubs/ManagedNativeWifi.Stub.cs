@@ -49,6 +49,8 @@ namespace ManagedNativeWifi
 
     public enum ConnectionMode { Unknown = 0, }
 
+    public enum ScanMode { None = 0, All, OnlyNotConnected, OnlySpecified }
+
     public enum AuthenticationAlgorithm
     {
         Unknown = 0, Open, Shared, WPA, WPA_PSK, WPA_NONE, RSNA, RSNA_PSK,
@@ -162,7 +164,7 @@ namespace ManagedNativeWifi
     {
         public static IEnumerable<InterfaceInfo> EnumerateInterfaces() => throw new NotSupportedException();
         public static Task<IEnumerable<Guid>> ScanNetworksAsync(TimeSpan timeout, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public static Task<IEnumerable<Guid>> ScanNetworksAsync(Guid interfaceId, TimeSpan timeout, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public static Task<IEnumerable<Guid>> ScanNetworksAsync(ScanMode mode, IEnumerable<Guid> interfaceIds, TimeSpan timeout, CancellationToken cancellationToken) => throw new NotSupportedException();
         public static IEnumerable<AvailableNetworkPack> EnumerateAvailableNetworks() => throw new NotSupportedException();
         public static IEnumerable<BssNetworkPack> EnumerateBssNetworks() => throw new NotSupportedException();
         public static (ActionResult result, CurrentConnectionInfo value) GetCurrentConnection(Guid interfaceId) => throw new NotSupportedException();

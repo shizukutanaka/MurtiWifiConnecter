@@ -39,6 +39,8 @@
   <data name="Label_NetworksNotFound"><value>Сети не найдены</value></data>
   <data name="Label_RetryHint"><value>Нажмите Обновить или повторите попытку позже.</value></data>
   <data name="Error_Unexpected"><value>Неожиданная ошибка: {0}</value></data>
+  <data name="Error_ScanPermissionDenied"><value>Wi-Fi scanning requires Location permission. In Windows Settings, go to Privacy &amp; security > Location and allow location access.</value></data>
+  <data name="Error_ScanFailed"><value>Wi-Fi scan failed. Try scanning again.</value></data>
   <data name="Status_Deleted"><value>Удалено: {0}</value></data>
   <data name="Status_DeleteFailed"><value>Не удалось удалить: {0}</value></data>
   <data name="Captive_SignInRequired"><value>Требуется вход</value></data>

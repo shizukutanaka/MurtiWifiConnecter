@@ -96,6 +96,8 @@ public static class L
     public static string LabelNotConnected  => Get("Label_NotConnected");
     public static string StatusScanning     => Get("Status_Scanning");
     public static string StatusNoData       => Get("Status_NoData");
+    public static string ErrorScanPermissionDenied => Get("Error_ScanPermissionDenied");
+    public static string ErrorScanFailed => Get("Error_ScanFailed");
 
     public static string TabDetail          => Get("Tab_Detail");
     public static string TabSignal          => Get("Tab_Signal");
