@@ -39,6 +39,8 @@
   <data name="Label_NetworksNotFound"><value>找不到網路</value></data>
   <data name="Label_RetryHint"><value>請按重新掃描或稍後再試。</value></data>
   <data name="Error_Unexpected"><value>意外錯誤: {0}</value></data>
+  <data name="Error_ScanPermissionDenied"><value>Wi-Fi scanning requires Location permission. In Windows Settings, go to Privacy &amp; security > Location and allow location access.</value></data>
+  <data name="Error_ScanFailed"><value>Wi-Fi scan failed. Try scanning again.</value></data>
   <data name="Status_Deleted"><value>已刪除: {0}</value></data>
   <data name="Status_DeleteFailed"><value>刪除失敗: {0}</value></data>
   <data name="Captive_SignInRequired"><value>需要登入</value></data>

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.CommandLine;
 using System.CommandLine.Invocation;
 using System.Linq;
@@ -185,7 +186,7 @@ public static partial class Program
             if (ad is null) { Err("adapter not found"); Environment.Exit(ExitCode.InvalidInput); return; }
 
             Console.Error.Write("Scanning…");
-            var nets = await svc.ScanAsync(ad.Id);
+            var nets = await ScanOrExit(svc, ad.Id);
             Console.Error.WriteLine($" {nets.Count} networks");
 
             // OUI 解決
@@ -303,6 +304,20 @@ public static partial class Program
           { Err(ex.Message); Environment.Exit(ExitCode.GeneralError); }
         }, adapter, json, advise, recommend, evilTwin, interference, mesh);
         return cmd;
+    }
+
+    private static async Task<IReadOnlyList<WifiNetwork>> ScanOrExit(IWifiService svc, Guid adapterId)
+    {
+        var scan = await svc.ScanWithStatusAsync(adapterId);
+        if (scan.Error is ScanError.None)
+            return scan.Networks;
+
+        Console.Error.WriteLine(" failed");
+        Err(scan.Error is ScanError.PermissionDenied
+            ? "scan requires Location permission. Grant location access in Windows Settings > Privacy & security > Location."
+            : "scan could not be completed. Check that the wireless adapter and WLAN service are available, then try again.");
+        Environment.Exit(ExitCode.GeneralError);
+        return scan.Networks;
     }
 
     // ── connect ──────────────────────────────────────────

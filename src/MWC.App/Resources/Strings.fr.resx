@@ -39,6 +39,8 @@
   <data name="Label_NetworksNotFound"><value>Aucun réseau trouvé</value></data>
   <data name="Label_RetryHint"><value>Appuyez sur Actualiser ou reessayez dans un instant.</value></data>
   <data name="Error_Unexpected"><value>Erreur inattendue: {0}</value></data>
+  <data name="Error_ScanPermissionDenied"><value>Wi-Fi scanning requires Location permission. In Windows Settings, go to Privacy &amp; security > Location and allow location access.</value></data>
+  <data name="Error_ScanFailed"><value>Wi-Fi scan failed. Try scanning again.</value></data>
   <data name="Status_Deleted"><value>Supprime: {0}</value></data>
   <data name="Status_DeleteFailed"><value>Echec suppression: {0}</value></data>
   <data name="Captive_SignInRequired"><value>Connexion requise</value></data>

@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Channels;
 using System.Threading.Tasks;
 using MWC.Core.Abstractions;
 using MWC.Core.Models;
+using MWC.Core.Services;
 
 namespace MWC.Core.Tests.Fakes;
 
@@ -84,6 +86,9 @@ public sealed class FakeWifiService : IWifiService
     public ConnectionResult NextConnectResult { get; set; } =
         ConnectionResult.Ok("HomeNet", true, false);
     public bool NextRegisterResult { get; set; } = true;
+
+    /// <summary>設定すると ScanAsync がこの例外を投げる。権限失敗の再現用。</summary>
+    public Exception? ScanException { get; set; }
     public int ScanCallCount  { get; private set; }
     public int ConnectCallCount { get; private set; }
 
@@ -101,10 +106,28 @@ public sealed class FakeWifiService : IWifiService
     public Task<IReadOnlyList<WifiNetwork>> ScanAsync(Guid adapterId, CancellationToken ct = default)
     {
         ScanCallCount++;
+        if (ScanException is not null) throw ScanException;
         // adapterId に応じて返す(Adapter2 は空)
         if (adapterId == AdapterId2)
             return Task.FromResult<IReadOnlyList<WifiNetwork>>(Array.Empty<WifiNetwork>());
         return Task.FromResult<IReadOnlyList<WifiNetwork>>(FakeNetworks);
+    }
+
+    [SuppressMessage("Design", "CA1031:Do not catch general exception types",
+        Justification = "Test fake mirrors the IWifiService.ScanWithStatusAsync boundary by converting scan exceptions into ScanOutcome; cancellation and fatal exceptions are excluded.")]
+    public async Task<ScanOutcome> ScanWithStatusAsync(Guid adapterId, CancellationToken ct = default)
+    {
+        try
+        {
+            return new ScanOutcome(await ScanAsync(adapterId, ct), ScanError.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException
+                                   and not OutOfMemoryException
+                                   and not StackOverflowException
+                                   and not ThreadAbortException)
+        {
+            return new ScanOutcome(Array.Empty<WifiNetwork>(), ScanErrorClassifier.Classify(ex));
+        }
     }
 
     public Task<bool> RegisterProfileAsync(Guid adapterId, string profileXml, bool overwrite,

@@ -34,6 +34,8 @@
   <data name="Label_NetworksNotFound"><value>कोई नेटवर्क नहीं मिला</value></data>
   <data name="Label_RetryHint"><value>रीफ़्रेश दबाएं या थोड़ी देर में पुनः प्रयास करें।</value></data>
   <data name="Error_Unexpected"><value>अप्रत्याशित त्रुटि: {0}</value></data>
+  <data name="Error_ScanPermissionDenied"><value>Wi-Fi scanning requires Location permission. In Windows Settings, go to Privacy &amp; security > Location and allow location access.</value></data>
+  <data name="Error_ScanFailed"><value>Wi-Fi scan failed. Try scanning again.</value></data>
   <data name="Status_Deleted"><value>हटाया गया: {0}</value></data>
   <data name="Status_DeleteFailed"><value>हटाना विफल: {0}</value></data>
   <data name="Captive_SignInRequired"><value>साइन-इन आवश्यक</value></data>

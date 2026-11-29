@@ -53,6 +53,8 @@
   <data name="Status_Deleted"><value>削除しました: {0}</value></data>
   <data name="Progress_Authenticating"><value>認証中…</value></data>
   <data name="Error_Unexpected"><value>予期しない問題: {0}</value></data>
+  <data name="Error_ScanPermissionDenied"><value>Wi-Fi スキャンには位置情報の許可が必要です。Windows の設定で「プライバシーとセキュリティ」→「位置情報」を開き、位置情報へのアクセスを許可してください。</value></data>
+  <data name="Error_ScanFailed"><value>Wi-Fi スキャンに失敗しました。再スキャンしてください。</value></data>
   <data name="Status_Starting"><value>起動中…</value></data>
   <data name="Status_ConnectedTo"><value>接続中: {0} ({1}%)</value></data>
   <data name="Status_PriorityOutOfRange"><value>優先ネットワークが圏外</value></data>
