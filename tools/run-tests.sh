@@ -157,9 +157,27 @@ cat > "$RUNDIR/run.runtimeconfig.json" <<EOF
 EOF
 [ -n "$SHARED" ] && cp "$SHARED"Microsoft.Extensions.Logging.Abstractions.dll "$RUNDIR/" 2>/dev/null
 
-# 永続化された前回の状態を消す。消さないと EapAuthStatsService 等の件数が積み上がり、
-# 製品の不具合と紛らわしい失敗になる (実際に踏んだ)。
-rm -rf "${XDG_DATA_HOME:-$HOME/.local/share}/MWC"
+# 永続化された前回の状態を持ち込まない必要がある。持ち込むと EapAuthStatsService 等の
+# 件数が積み上がり、製品の不具合と紛らわしい失敗になる (実際に踏んだ)。
+# ただし実利用者のデータ置き場を消して隔離してはいけない — 以前ここにあった
+# `rm -rf "${XDG_DATA_HOME:-$HOME/.local/share}/MWC"` は、テストのたびに開発者の
+# 実データを利用者データごと無条件に消す欠陥だった。
+#
+# そこで隔離は削除ではなく向き先の変更で行う。今回の実行専用の空ディレクトリを作り、
+# テストプロセスにだけ XDG_DATA_HOME をそこへ向ける (代入をコマンドの前置きに限定し、
+# 親シェルやコンパイル過程の環境は変えない)。既定値でも XDG_DATA_HOME を明示していても、
+# テスト内の LocalApplicationData はこの一時ディレクトリへ解決されるため実データには
+# 触れない。mktemp で毎回まっさらなので前回状態の蓄積も従来どおり防げる。
+# XDG_DATA_HOME は絶対パスでなければならない。相対パスを渡すと .NET は無効値として
+# 実ホーム側 (~/.local/share) へフォールバックするため、意図した隔離にならない。
+TEST_XDG_DATA_HOME=$(mktemp -d "$PWD/$RUNDIR/xdg-data.XXXXXX") \
+  || { echo "cannot create isolated XDG_DATA_HOME under $RUNDIR"; exit 1; }
 
 echo "running $(echo "$FILES" | wc -w) test files ($SKIPPED skipped: MWC.App-dependent or FsCheck)"
-dotnet "$RUNDIR/run.dll" "$@"
+XDG_DATA_HOME="$TEST_XDG_DATA_HOME" dotnet "$RUNDIR/run.dll" "$@"
+rc=$?
+
+# 消してよいのはこの実行で自分が作った一意な一時ディレクトリだけ。実データ置き場は
+# 最初から触れない。テスト側の終了コードは変えずに呼び出し元へ返す。
+rm -rf "$TEST_XDG_DATA_HOME"
+exit "$rc"
