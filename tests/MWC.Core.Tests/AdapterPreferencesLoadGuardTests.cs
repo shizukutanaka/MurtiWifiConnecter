@@ -1,0 +1,97 @@
+using System;
+using System.IO;
+using System.Linq;
+using FluentAssertions;
+using MWC.Core.Services;
+using Xunit;
+
+namespace MWC.Core.Tests;
+
+/// <summary>
+/// AdapterPreferencesService.Load の意味的に壊れた永続化ファイルに対する回帰テスト。
+/// 実ユーザーの %LocalAppData% を触らないよう、テストごとに一時ファイルを注入する。
+/// </summary>
+public class AdapterPreferencesLoadGuardTests
+{
+    [Fact]
+    public void DuplicateAdapterIdKeepsFirstEntryWithoutThrowing()
+    {
+        var dir = NewTempDir();
+        try
+        {
+            var path = Path.Combine(dir, "adapters.json");
+            var id = Guid.NewGuid();
+            File.WriteAllText(path, $$"""
+            [
+              { "AdapterId": "{{id}}", "CustomLabel": "first", "IsEnabled": true },
+              { "AdapterId": "{{id}}", "CustomLabel": "duplicate", "IsEnabled": false }
+            ]
+            """);
+
+            var svc = new AdapterPreferencesService(configPath: path);
+
+            svc.All().Should().HaveCount(1);
+            svc.Get(id).CustomLabel.Should().Be("first");
+            svc.Get(id).IsEnabled.Should().BeTrue();
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    [Fact]
+    public void NullEntriesAreSkippedAndValidEntriesAreLoadedWithoutThrowing()
+    {
+        var dir = NewTempDir();
+        try
+        {
+            var path = Path.Combine(dir, "adapters.json");
+            var id1 = Guid.NewGuid();
+            var id2 = Guid.NewGuid();
+            File.WriteAllText(path, $$"""
+            [
+              { "AdapterId": "{{id1}}", "CustomLabel": "valid-1" },
+              null,
+              { "AdapterId": "{{id2}}", "CustomLabel": "valid-2" }
+            ]
+            """);
+
+            var svc = new AdapterPreferencesService(configPath: path);
+
+            svc.All().Select(p => p.AdapterId).Should().BeEquivalentTo(new[] { id1, id2 });
+            svc.Get(id1).CustomLabel.Should().Be("valid-1");
+            svc.Get(id2).CustomLabel.Should().Be("valid-2");
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    [Fact]
+    public void WellFormedFileLoadsAllEntriesWithoutThrowing()
+    {
+        var dir = NewTempDir();
+        try
+        {
+            var path = Path.Combine(dir, "adapters.json");
+            var id1 = Guid.NewGuid();
+            var id2 = Guid.NewGuid();
+            File.WriteAllText(path, $$"""
+            [
+              { "AdapterId": "{{id1}}", "CustomLabel": "first" },
+              { "AdapterId": "{{id2}}", "CustomLabel": "second" }
+            ]
+            """);
+
+            var svc = new AdapterPreferencesService(configPath: path);
+
+            svc.All().Should().HaveCount(2);
+            svc.Get(id1).CustomLabel.Should().Be("first");
+            svc.Get(id2).CustomLabel.Should().Be("second");
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    private static string NewTempDir()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "mwc-tests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        return dir;
+    }
+}
