@@ -95,6 +95,11 @@ public sealed class CoreWlanWifiService : IWifiService
         return Task.FromResult(false);
     }
 
+    public Task<EapUserDataResult> SetProfileEapUserDataAsync(
+        Guid adapterId, string profileName, string eapUserDataXml,
+        CancellationToken ct = default)
+        => Task.FromResult(EapUserDataResult.Fail(ConnectionFailure.OsError));
+
     public async Task<ConnectionResult> ConnectAsync(
         Guid adapterId, string ssid, string profileName,
         TimeSpan timeout, CancellationToken ct = default)

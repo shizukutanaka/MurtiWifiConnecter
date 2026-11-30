@@ -93,7 +93,33 @@ public sealed class ConnectionExecutor
                 if (!await _wifi.RegisterProfileAsync(adapterId, xml, overwrite: true, ct).ConfigureAwait(false))
                 {
                     _history.RecordConnection(spec.Ssid, false);
+                    if (spec.EapType is { } regFailedEap)
+                        _eapStats?.RecordAttempt(spec.Ssid, regFailedEap, false);
                     return ConnectionResult.Fail(ConnectionFailure.OsError);
+                }
+            }
+
+            // 1b. Enterprise (PEAP-MSCHAPv2 / EAP-TTLS) かつ資格情報が与えられている場合のみ、
+            //     プロファイル登録後・接続前に EAP user data を登録する。
+            //     登録に失敗したら理由付きの失敗として返し、黙って接続へ進まない。
+            if (EapUserDataXmlBuilder.RequiresUserData(spec))
+            {
+                var eapUserDataXml = EapUserDataXmlBuilder.Build(spec);
+                var eapResult = await _wifi.SetProfileEapUserDataAsync(
+                    adapterId, spec.Ssid, eapUserDataXml, ct).ConfigureAwait(false);
+                if (!eapResult.Success)
+                {
+                    var failure = eapResult.Failure ?? ConnectionFailure.OsError;
+                    _history.RecordConnection(spec.Ssid, false);
+                    if (spec.EapType is { } eapFailed)
+                        _eapStats?.RecordAttempt(spec.Ssid, eapFailed, false);
+                    sw.Stop();
+                    MwcActivity.ConnectDurationMs.Record(sw.Elapsed.TotalMilliseconds);
+                    MwcActivity.ConnectFailures.Add(1,
+                        new System.Collections.Generic.KeyValuePair<string, object?>("failure", failure.ToString()));
+                    activity?.SetStatus(ActivityStatusCode.Error, failure.ToString());
+                    _log.ConnectFailed(adapterId, MwcLog.HashSsid(spec.Ssid), failure, 0);
+                    return ConnectionResult.Fail(failure);
                 }
             }
 

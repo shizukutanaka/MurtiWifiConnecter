@@ -86,9 +86,12 @@ public sealed class FakeWifiService : IWifiService
     public ConnectionResult NextConnectResult { get; set; } =
         ConnectionResult.Ok("HomeNet", true, false);
     public bool NextRegisterResult { get; set; } = true;
+    public EapUserDataResult NextSetEapUserDataResult { get; set; } = EapUserDataResult.Ok;
 
     /// <summary>設定すると ScanAsync がこの例外を投げる。権限失敗の再現用。</summary>
     public Exception? ScanException { get; set; }
+    /// <summary>設定すると SetProfileEapUserDataAsync がこの例外を投げる。</summary>
+    public Exception? SetEapUserDataException { get; set; }
     public int ScanCallCount  { get; private set; }
     public int ConnectCallCount { get; private set; }
 
@@ -96,7 +99,11 @@ public sealed class FakeWifiService : IWifiService
     // 「何回・どんな引数で呼ばれたか」を直接記録する。
     public int RegisterCallCount { get; private set; }
     public bool? LastRegisterOverwrite { get; private set; }
+    public string? LastRegisterXml { get; private set; }
+    public int SetEapUserDataCallCount { get; private set; }
+    public (Guid AdapterId, string ProfileName, string EapUserDataXml)? LastEapUserDataArgs { get; private set; }
     public (Guid AdapterId, string ProfileName, string Ssid)? LastConnectArgs { get; private set; }
+    public List<string> CallOrder { get; } = new();
 
     private readonly Channel<WifiEvent> _events = Channel.CreateUnbounded<WifiEvent>();
 
@@ -135,7 +142,19 @@ public sealed class FakeWifiService : IWifiService
     {
         RegisterCallCount++;
         LastRegisterOverwrite = overwrite;
+        LastRegisterXml = profileXml;
+        CallOrder.Add("RegisterProfile");
         return Task.FromResult(NextRegisterResult);
+    }
+
+    public Task<EapUserDataResult> SetProfileEapUserDataAsync(Guid adapterId, string profileName,
+        string eapUserDataXml, CancellationToken ct = default)
+    {
+        SetEapUserDataCallCount++;
+        LastEapUserDataArgs = (adapterId, profileName, eapUserDataXml);
+        CallOrder.Add("SetProfileEapUserData");
+        if (SetEapUserDataException is not null) throw SetEapUserDataException;
+        return Task.FromResult(NextSetEapUserDataResult);
     }
 
     public async Task<ConnectionResult> ConnectAsync(Guid adapterId, string profileName, string ssid,
@@ -143,6 +162,7 @@ public sealed class FakeWifiService : IWifiService
     {
         ConnectCallCount++;
         LastConnectArgs = (adapterId, profileName, ssid);
+        CallOrder.Add("Connect");
         await _events.Writer.WriteAsync(
             new WifiEvent(adapterId, WifiEventType.Connecting, ssid, DateTimeOffset.UtcNow), ct);
         await Task.Delay(50, ct);  // 非同期を演出

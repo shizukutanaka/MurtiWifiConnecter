@@ -202,6 +202,11 @@ public sealed class NmcliWifiService : IWifiService
         return exitAdd == 0;
     }
 
+    public Task<EapUserDataResult> SetProfileEapUserDataAsync(
+        Guid adapterId, string profileName, string eapUserDataXml,
+        CancellationToken ct = default)
+        => Task.FromResult(EapUserDataResult.Fail(ConnectionFailure.OsError));
+
     public async Task<ConnectionResult> ConnectAsync(
         Guid adapterId, string profileName, string ssid,
         TimeSpan timeout, CancellationToken ct = default)

@@ -60,6 +60,15 @@ public interface IWifiService
     /// <summary>プロファイル登録(冪等)</summary>
     Task<bool> RegisterProfileAsync(Guid adapterId, string profileXml, bool overwrite, CancellationToken ct = default);
 
+    /// <summary>
+    /// 登録済み 802.1X プロファイルへ EAP ユーザー資格情報 XML を紐づける。
+    /// 既定実装はサポート外プラットフォーム向けに失敗を返す (黙って成功扱いにしない)。
+    /// </summary>
+    Task<EapUserDataResult> SetProfileEapUserDataAsync(
+        Guid adapterId, string profileName, string eapUserDataXml,
+        CancellationToken ct = default)
+        => Task.FromResult(EapUserDataResult.Fail(ConnectionFailure.OsError));
+
     /// <summary>接続実行+完了待機+疎通確認</summary>
     Task<ConnectionResult> ConnectAsync(Guid adapterId, string profileName, string ssid,
         TimeSpan timeout, CancellationToken ct = default);
