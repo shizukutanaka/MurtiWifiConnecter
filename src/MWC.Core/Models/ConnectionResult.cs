@@ -19,6 +19,16 @@ public readonly record struct ConnectionResult
         new() { Success = false, Failure = failure };
 }
 
+/// <summary>
+/// EAP ユーザー資格情報 (EAP user data) 登録結果。
+/// 失敗時は理由 (<see cref="ConnectionFailure"/>) を保持し、呼び出し元が接続へ進まないよう制御する。
+/// </summary>
+public readonly record struct EapUserDataResult(bool Success, ConnectionFailure? Failure)
+{
+    public static EapUserDataResult Ok => new(true, null);
+    public static EapUserDataResult Fail(ConnectionFailure failure) => new(false, failure);
+}
+
 public enum ConnectionFailure
 {
     Unknown,

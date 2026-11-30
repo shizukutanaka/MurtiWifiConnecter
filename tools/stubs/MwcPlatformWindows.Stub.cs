@@ -35,6 +35,11 @@ public sealed class WindowsWifiService : IWifiService
                                            CancellationToken ct = default)
         => throw new NotSupportedException("type-check stub");
 
+    public Task<EapUserDataResult> SetProfileEapUserDataAsync(Guid adapterId, string profileName,
+                                                              string eapUserDataXml,
+                                                              CancellationToken ct = default)
+        => throw new NotSupportedException("type-check stub");
+
     public Task<ConnectionResult> ConnectAsync(Guid adapterId, string profileName, string ssid,
                                                TimeSpan timeout, CancellationToken ct = default)
         => throw new NotSupportedException("type-check stub");

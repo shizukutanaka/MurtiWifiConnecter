@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Channels;
 using System.Threading.Tasks;
@@ -282,6 +283,81 @@ public sealed class WindowsWifiService : IWifiService
         }
     }
 
+    /// <summary>
+    /// 登録済み 802.1X プロファイルへ EAP ユーザー資格情報 XML を紐づける。
+    /// Win32 <c>wlanapi.dll</c> の <c>WlanSetProfileEapXmlUserData</c> を直接呼び出す
+    /// (<c>WlanSetProfileEapUserData</c> は生バイナリ BLOB 専用であり、XML 文字列は
+    /// <c>WlanSetProfileEapXmlUserData</c> が受理する)。
+    /// パスワードを含む XML はログや例外メッセージへ一切出力しない。
+    /// </summary>
+    [SuppressMessage("Design", "CA1031:Do not catch general exception types",
+        Justification = "Result-type API: unexpected native/interop failures are mapped to EapUserDataResult.Fail(OsError) without exposing credential XML.")]
+    public Task<EapUserDataResult> SetProfileEapUserDataAsync(
+        Guid adapterId, string profileName, string eapUserDataXml,
+        CancellationToken ct = default)
+    {
+        if (ct.IsCancellationRequested)
+            return Task.FromCanceled<EapUserDataResult>(ct);
+
+        if (string.IsNullOrEmpty(profileName) || string.IsNullOrEmpty(eapUserDataXml))
+            return Task.FromResult(EapUserDataResult.Fail(ConnectionFailure.InvalidProfile));
+
+        IntPtr clientHandle = IntPtr.Zero;
+        try
+        {
+            int openRet = WlanOpenHandle(WLAN_CLIENT_VERSION, IntPtr.Zero, out _, out clientHandle);
+            if (openRet != ERROR_SUCCESS)
+            {
+                _log.LogError(
+                    "WlanOpenHandle failed while setting EAP user data for adapter {AdapterId}: Win32 error {ErrorCode}",
+                    adapterId, openRet);
+                return Task.FromResult(EapUserDataResult.Fail(MapWlanEapUserDataError(openRet)));
+            }
+
+            // dwFlags = 0: 呼び出し元ユーザー単位で資格情報を登録する (AllUsers は管理者権限が必要)。
+            int setRet = WlanSetProfileEapXmlUserData(
+                clientHandle,
+                ref adapterId,
+                profileName,
+                WLAN_SET_EAPHOST_DATA_CURRENT_USER,
+                eapUserDataXml,
+                IntPtr.Zero);
+
+            if (setRet != ERROR_SUCCESS)
+            {
+                _log.LogError(
+                    "WlanSetProfileEapXmlUserData failed for adapter {AdapterId} profileHash={ProfileHash}: Win32 error {ErrorCode}",
+                    adapterId, MwcLog.HashSsid(profileName), setRet);
+                return Task.FromResult(EapUserDataResult.Fail(MapWlanEapUserDataError(setRet)));
+            }
+
+            return Task.FromResult(EapUserDataResult.Ok);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            _log.LogError(
+                "SetProfileEapUserDataAsync denied for adapter {AdapterId} profileHash={ProfileHash}",
+                adapterId, MwcLog.HashSsid(profileName));
+            return Task.FromResult(EapUserDataResult.Fail(ConnectionFailure.InsufficientPrivilege));
+        }
+        catch (Exception ex)
+        {
+            _log.LogError(
+                "SetProfileEapUserDataAsync failed for adapter {AdapterId} profileHash={ProfileHash} ({ExceptionType})",
+                adapterId, MwcLog.HashSsid(profileName), ex.GetType().Name);
+            return Task.FromResult(EapUserDataResult.Fail(ConnectionFailure.OsError));
+        }
+        finally
+        {
+            if (clientHandle != IntPtr.Zero)
+            {
+                int closeRet = WlanCloseHandle(clientHandle, IntPtr.Zero);
+                if (closeRet != ERROR_SUCCESS)
+                    _log.LogDebug("WlanCloseHandle failed with error {ErrorCode}", closeRet);
+            }
+        }
+    }
+
     // ── Connect ──────────────────────────────────────────────────────
     [SuppressMessage("Design", "CA1031:Do not catch general exception types",
         Justification = "Result-type API: unexpected failures are mapped to ConnectionFailure.OsError so callers always get a structured outcome.")]
@@ -492,4 +568,49 @@ public sealed class WindowsWifiService : IWifiService
         "discovering"  => WifiEventType.Connecting,
         _              => WifiEventType.ScanComplete,
     };
+
+    private static ConnectionFailure MapWlanEapUserDataError(int win32Error) => win32Error switch
+    {
+        ERROR_ACCESS_DENIED     => ConnectionFailure.InsufficientPrivilege,
+        ERROR_BAD_PROFILE       => ConnectionFailure.InvalidProfile,
+        ERROR_INVALID_PARAMETER => ConnectionFailure.InvalidProfile,
+        ERROR_NOT_FOUND         => ConnectionFailure.ProfileRejected,
+        ERROR_NOT_SUPPORTED     => ConnectionFailure.ProfileRejected,
+        _                       => ConnectionFailure.OsError,
+    };
+
+    // ── WLAN EAP User Data P/Invoke ──────────────────────────────────
+    private const uint WLAN_CLIENT_VERSION                = 2;
+    private const uint WLAN_SET_EAPHOST_DATA_CURRENT_USER = 0;
+
+    private const int ERROR_SUCCESS           = 0;
+    private const int ERROR_ACCESS_DENIED     = 5;
+    private const int ERROR_NOT_SUPPORTED     = 50;
+    private const int ERROR_INVALID_PARAMETER = 87;
+    private const int ERROR_NOT_FOUND         = 1168;
+    private const int ERROR_BAD_PROFILE       = 1206;
+
+    [DllImport("wlanapi.dll")]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static extern int WlanOpenHandle(
+        uint dwClientVersion,
+        IntPtr pReserved,
+        out uint pdwNegotiatedVersion,
+        out IntPtr phClientHandle);
+
+    [DllImport("wlanapi.dll")]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static extern int WlanCloseHandle(
+        IntPtr hClientHandle,
+        IntPtr pReserved);
+
+    [DllImport("wlanapi.dll", CharSet = CharSet.Unicode)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static extern int WlanSetProfileEapXmlUserData(
+        IntPtr hClientHandle,
+        ref Guid pInterfaceGuid,
+        [MarshalAs(UnmanagedType.LPWStr)] string strProfileName,
+        uint dwFlags,
+        [MarshalAs(UnmanagedType.LPWStr)] string strEapXmlUserData,
+        IntPtr pReserved);
 }

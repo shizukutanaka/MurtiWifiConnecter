@@ -204,7 +204,7 @@ public static class ProfileXmlBuilder
                 new XElement(EcNs + "Type", (int)eapType),
                 new XElement(EcNs + "VendorId", 0),
                 new XElement(EcNs + "VendorType", 0),
-                new XElement(EcNs + "AuthorId", 0)));
+                new XElement(EcNs + "AuthorId", eapType == EapType.EAP_TTLS ? 311 : 0)));
 
         var config = new XElement(EhcNs + "Config");
         config.Add(eapType switch
