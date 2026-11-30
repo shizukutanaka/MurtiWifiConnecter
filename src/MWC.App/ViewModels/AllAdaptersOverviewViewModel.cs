@@ -218,7 +218,7 @@ public sealed partial class AdapterPanelViewModel : ObservableObject
                     MWC.App.Resources.L.ConnectionFailureLabel(
                         res.Failure ?? MWC.Core.Models.ConnectionFailure.Unknown));
             if (res.Success && res.BehindCaptivePortal)
-                new CaptivePortalDialog(best)
+                new CaptivePortalDialog(best, _adapter.Id)
                     { Owner = Application.Current?.MainWindow }
                     .ShowDialog();
         }

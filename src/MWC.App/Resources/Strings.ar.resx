@@ -153,9 +153,7 @@
   <data name="Status_UpdateAvailable"><value>✦ New version {0} available</value></data>
   <data name="Error_Operation"><value>Operation error: {0}</value></data>
   <data name="Status_Hidden"><value>Hidden: {0}</value></data>
-  <data name="Captive_Loading"><value>Loading...</value></data>
   <data name="Captive_InternetOk"><value>✓ Internet connection verified</value></data>
-  <data name="Captive_PageLoaded"><value>Page loaded</value></data>
   <data name="Confirm_DeleteTitle"><value>Confirm deletion</value></data>
   <data name="About_Version"><value>Version {0}</value></data>
   <data name="QR_Copied"><value>Copied — Wi-Fi QR code</value></data>
@@ -257,6 +255,9 @@
   <data name="Progress_DialogAutomation"><value>تقدم الاتصال</value></data>
   <data name="Captive_DialogAutomation"><value>تسجيل الدخول إلى البوابة الأسيرة</value></data>
   <data name="Captive_OpenExternal"><value>فتح في المتصفح</value></data>
+  <data name="Captive_BrowserInstructions"><value>افتح البوابة في المتصفح، وأكمل تسجيل الدخول، ثم عد إلى هنا وتحقق من الاتصال.</value></data>
+  <data name="Captive_PortalAddress"><value>عنوان تسجيل الدخول إلى البوابة</value></data>
+  <data name="Captive_BrowserOpenFailed"><value>تعذر فتح المتصفح الافتراضي. افتح العنوان الظاهر أعلاه يدويًا.</value></data>
   <data name="Action_Skip"><value>تخطي</value></data>
   <data name="Captive_Done"><value>متصل</value></data>
   <data name="Trouble_WindowTitle"><value>مشكلة الاتصال</value></data>

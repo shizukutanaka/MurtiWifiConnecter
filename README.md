@@ -4,8 +4,8 @@
 [![.NET 9](https://img.shields.io/badge/.NET-9.0-512BD4)](https://dotnet.microsoft.com/)
 [![Windows 10/11](https://img.shields.io/badge/Windows-10%2F11-0078D6)](https://www.microsoft.com/windows)
 [![CI](https://github.com/shizukutanaka/MurtiWifiConnecter/actions/workflows/ci.yml/badge.svg)](https://github.com/shizukutanaka/MurtiWifiConnecter/actions/workflows/ci.yml)
-[![Tests](https://img.shields.io/badge/tests-925%20methods-22C55E)](#)
-[![i18n](https://img.shields.io/badge/i18n-14%20langs%20%C2%B7%20518%20keys-00C4CC)](#)
+[![Tests](https://img.shields.io/badge/tests-946%20methods-22C55E)](#)
+[![i18n](https://img.shields.io/badge/i18n-14%20langs%20%C2%B7%20519%20keys-00C4CC)](#)
 
 <!-- CodeQL バッジは意図的に外してある。
      codeql.yml はまだ .github/workflows/ に設置していないため、バッジは常に
@@ -53,7 +53,7 @@ WPA3・Enterprise 接続・スキャン分析・QR コード生成・CLI を **�
 - Open / OWE / WEP / WPA / WPA2-PSK / **WPA3-SAE** / WPA3-Transition
 - **WPA2/WPA3 Enterprise** (PEAP-MSCHAPv2, EAP-TLS, WPA3 Enterprise 192-bit)
 - 実接続検証 (`WlanNotification` + msftconnecttest.com 疎通確認)
-- **キャプティブポータル自動検出 + in-app WebBrowser 認証**
+- **キャプティブポータル自動検出 + 既定ブラウザでの認証導線**
 - **Auto-Join 自動再接続** — 既知ネットワーク優先順位
 
 ### スキャン分析
@@ -153,7 +153,7 @@ git clone https://github.com/shizukutanaka/MurtiWifiConnecter.git
 cd MurtiWifiConnecter
 dotnet restore MWC.sln
 dotnet build   MWC.sln -c Release
-dotnet test    MWC.sln                    # 925 test methods
+dotnet test    MWC.sln                    # 946 test methods
 ```
 
 ---
@@ -202,7 +202,7 @@ dotnet test    MWC.sln                    # 925 test methods
 
 新言語サポート: [`docs/i18n-guide.md`](docs/i18n-guide.md) を参照して PR をどうぞ。
 
-すべて Strings.resx ベース。1ファイル 518 キー × 14 ロケール(+ 中立ベース) = 7,770 エントリ完備。
+すべて Strings.resx ベース。1ファイル 519 キー × 14 ロケール(+ 中立ベース) = 7,785 エントリ完備。
 キーの過不足は `LocaleKeyConsistencyTests` が検出する。追加時は `bash tools/verify.sh` で全ロケールの一致を確認できる。
 
 ---

@@ -87,7 +87,7 @@ public static class AdapterConnectExtension
 
                 if (result.BehindCaptivePortal)
                 {
-                    var captive = new CaptivePortalDialog(ssid) { Owner = owner };
+                    var captive = new CaptivePortalDialog(ssid, vm.Id) { Owner = owner };
                     captive.ShowDialog();
                 }
                 await vm.RefreshAsync();

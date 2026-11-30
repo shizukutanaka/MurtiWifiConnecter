@@ -153,9 +153,7 @@
   <data name="Status_UpdateAvailable"><value>✦ New version {0} available</value></data>
   <data name="Error_Operation"><value>Operation error: {0}</value></data>
   <data name="Status_Hidden"><value>Hidden: {0}</value></data>
-  <data name="Captive_Loading"><value>Loading...</value></data>
   <data name="Captive_InternetOk"><value>✓ Internet connection verified</value></data>
-  <data name="Captive_PageLoaded"><value>Page loaded</value></data>
   <data name="Confirm_DeleteTitle"><value>Confirm deletion</value></data>
   <data name="About_Version"><value>Version {0}</value></data>
   <data name="QR_Copied"><value>Copied — Wi-Fi QR code</value></data>
@@ -257,6 +255,9 @@
   <data name="Progress_DialogAutomation"><value>連線進度</value></data>
   <data name="Captive_DialogAutomation"><value>強制門戶登入</value></data>
   <data name="Captive_OpenExternal"><value>在瀏覽器中開啟</value></data>
+  <data name="Captive_BrowserInstructions"><value>在瀏覽器中開啟入口網站，完成登入，然後返回此處驗證連線。</value></data>
+  <data name="Captive_PortalAddress"><value>入口網站登入地址</value></data>
+  <data name="Captive_BrowserOpenFailed"><value>無法開啟預設瀏覽器。請手動開啟上方顯示的地址。</value></data>
   <data name="Action_Skip"><value>略過</value></data>
   <data name="Captive_Done"><value>已連線</value></data>
   <data name="Trouble_WindowTitle"><value>連線問題</value></data>

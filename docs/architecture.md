@@ -39,11 +39,11 @@ App層から _wifi.ConnectAsync/DisconnectAsync/RegisterProfileAsync の直接�
 4. _history.RecordConnection() で履歴記録
 5. 構造化ログ出力
 
-## DI (31サービス)
+## DI (30サービス)
 
 App.xaml.cs で全サービスをコンストラクタ注入で解決。重複登録ゼロ。
 
-## i18n (518キー x 14言語 + 中立ベース = 7,770エントリ)
+## i18n (519キー x 14言語 + 中立ベース = 7,785エントリ)
 
 L.cs が型安全アクセサ。L.Get("key") / L.Format("key", args) / L.ActionRefresh 等。
 App層コードのハードコード日本語: 0箇所。

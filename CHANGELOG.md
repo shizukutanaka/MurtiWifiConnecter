@@ -47,6 +47,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Existing Passpoint discovery is unchanged; GUI provisioning remains unavailable.
 
 ### Security
+- **Captive portal sign-in no longer renders untrusted portal HTML in the legacy WPF
+  `WebBrowser` control (audit H-3).** The dialog now only shows the probe address,
+  opens it in the user's default browser through the existing http/https-only
+  `BrowserLauncher` guard, and offers an explicit connection recheck bound to the
+  adapter that joined the network. Embedded navigation and the automatic navigate to
+  `msftconnecttest.com/redirect` are removed, eliminating the legacy IE/MSHTML attack
+  surface rather than replacing it with a new embedded-browser dependency. The URL
+  scheme allow/deny decision is exposed as a side-effect-free predicate and pinned by
+  regression tests, including rejection of `file:`, custom schemes, and relative URIs.
 - **`ConnectionWaiter` — the class CLAUDE.md names as the mechanism for real
   connection-completion detection — has never compiled against the actual ManagedNativeWifi
   package it depends on, and neither has the code around it.** `api.nuget.org` being blocked meant

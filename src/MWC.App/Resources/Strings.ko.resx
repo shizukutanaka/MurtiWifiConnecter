@@ -153,9 +153,7 @@
   <data name="Status_UpdateAvailable"><value>✦ New version {0} available</value></data>
   <data name="Error_Operation"><value>Operation error: {0}</value></data>
   <data name="Status_Hidden"><value>Hidden: {0}</value></data>
-  <data name="Captive_Loading"><value>Loading...</value></data>
   <data name="Captive_InternetOk"><value>✓ Internet connection verified</value></data>
-  <data name="Captive_PageLoaded"><value>Page loaded</value></data>
   <data name="Confirm_DeleteTitle"><value>Confirm deletion</value></data>
   <data name="About_Version"><value>Version {0}</value></data>
   <data name="QR_Copied"><value>Copied — Wi-Fi QR code</value></data>
@@ -257,6 +255,9 @@ WPA3, Enterprise, QR 코드 및 CLI 지원.</value></data>
   <data name="Progress_DialogAutomation"><value>연결 진행 상태</value></data>
   <data name="Captive_DialogAutomation"><value>캡티브 포털 로그인</value></data>
   <data name="Captive_OpenExternal"><value>브라우저에서 열기</value></data>
+  <data name="Captive_BrowserInstructions"><value>브라우저에서 포털을 열고 로그인을 완료한 다음 이곳으로 돌아와 연결을 확인하세요.</value></data>
+  <data name="Captive_PortalAddress"><value>포털 로그인 주소</value></data>
+  <data name="Captive_BrowserOpenFailed"><value>기본 브라우저를 열 수 없습니다. 위에 표시된 주소를 수동으로 여세요.</value></data>
   <data name="Action_Skip"><value>건너뛰기</value></data>
   <data name="Captive_Done"><value>연결됨</value></data>
   <data name="Trouble_WindowTitle"><value>연결 문제</value></data>

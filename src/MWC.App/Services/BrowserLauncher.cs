@@ -26,12 +26,26 @@ namespace MWC.App.Services;
 public static class BrowserLauncher
 {
     /// <summary>
+    /// http/https の絶対 URI かを副作用なく判定する。
+    /// キャプティブポータル URL のようなネットワーク境界由来の値を、
+    /// シェル起動へ到達させる前に検証するための純粋な許可判定。
+    /// </summary>
+    public static bool IsAllowedHttpUri(string? url)
+        => Uri.TryCreate(url, UriKind.Absolute, out var uri) && IsAllowedHttpUri(uri);
+
+    /// <summary>
+    /// http/https の絶対 <see cref="Uri"/> かを副作用なく判定する。
+    /// </summary>
+    public static bool IsAllowedHttpUri(Uri? uri)
+        => uri is { IsAbsoluteUri: true } && IsHttp(uri);
+
+    /// <summary>
     /// http/https の絶対 URL のみを既定ブラウザで開く。
     /// 不正スキーム・相対 URI・起動失敗時は false を返し、例外は投げない。
     /// </summary>
     public static bool OpenHttp(string? url)
     {
-        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || !IsHttp(uri))
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || !IsAllowedHttpUri(uri))
         {
             Log.Warning("BrowserLauncher refused non-http(s) URL (scheme blocked for safety)");
             return false;
@@ -44,7 +58,7 @@ public static class BrowserLauncher
     /// </summary>
     public static bool OpenHttp(Uri? uri)
     {
-        if (uri is null || !uri.IsAbsoluteUri || !IsHttp(uri))
+        if (uri is null || !IsAllowedHttpUri(uri))
         {
             Log.Warning("BrowserLauncher refused non-http(s) URI (scheme blocked for safety)");
             return false;

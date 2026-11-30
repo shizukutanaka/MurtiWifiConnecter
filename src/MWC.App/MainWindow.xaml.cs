@@ -333,7 +333,7 @@ public partial class MainWindow : Window
                 {
                     if (DataContext is MainViewModel v) UpdateTray(v);
                     if (result.Success && result.BehindCaptivePortal)
-                        new Views.CaptivePortalDialog(ssid) { Owner = this }.ShowDialog();
+                        new Views.CaptivePortalDialog(ssid, adapterId) { Owner = this }.ShowDialog();
                 });
             },
             async (adapterId) =>
