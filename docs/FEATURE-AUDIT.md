@@ -360,15 +360,18 @@ CLI `mwc privacy --mac-mode <hardware|random-per-network|random-daily>` とし�
 既定供給元になり、ユーザー入力は上書き用に残せる。**GUI 側も未配線**
 (`VpnAdvisoryService`/`EapAuthStatsService` と同じ詳細パネル方式で追加可能)。
 
-**`CatImportService` が配線できない理由(2026-07 調査で判明した、より根本的な欠落。CLI 側は
-2026-07 に解消済み)**:
-当初は「GUI にインポートダイアログを追加するだけ」の小さな作業と見積もっていたが、調査の結果
+**`CatImportService` の GUI 配線状況(2026-07 調査。CLI 側は 2026-07 に解消済み)**:
+当初は「GUI にインポートダイアログを追加するだけ」の小さな作業と見積もっていたが、調査当時は
 **GUI (`ConnectDialog`) も CLI (`mwc connect`) も、802.1X Enterprise 認証(PEAP/EAP-TTLS)の
-ユーザー名・パスワード入力に一切対応していない**ことが判明した。
-`ConnectDialog` は Personal(PSK/WEP)/Open/OWE のパスフレーズ入力のみに対応。さらに
-`CertificatePickerDialog`(EAP-TLS 用クライアント証明書選択、
-`src/MWC.App/Views/CertificatePickerDialog.xaml.cs`)自体も
+ユーザー名・パスワード入力に対応していなかった**。この前提はその後解消している。現在は
+`ConnectDialog` に EAP 種別・ユーザー名・パスワード・外部アイデンティティ・RADIUS サーバー名の
+入力欄があり、CLI 側も下記のとおり Enterprise 接続に対応している。
+
+一方、`CertificatePickerDialog`(EAP-TLS 用クライアント証明書選択、
+`src/MWC.App/Views/CertificatePickerDialog.xaml.cs`)は現在も
 どの接続フローからも呼び出されておらず孤立している(`L.cs` の文字列参照のみ)。
+EAP-TLS のプロファイルは `SimpleCertSelection` により Windows がユーザー証明書ストアから
+証明書を自動選択する設定になるため、利用者が MWC 上で特定のクライアント証明書を選ぶことはできない。
 
 > **✅ CLI 側は 2026-07 に配線完了**: `mwc connect` に `--eap-type`/`--username`/`--domain`/
 > `--server-name` を追加し、Enterprise 接続に対応した(`src/MWC.Cli/Program.cs` の `BuildConnect`。
@@ -376,21 +379,18 @@ CLI `mwc privacy --mac-mode <hardware|random-per-network|random-daily>` とし�
 > Core 層(`WifiProfileSpec`/`ProfileXmlBuilder`/`ConnectionExecutor`)は元から完全対応済みで、
 > 欠けていたのは CLI のオプション表面だけだった。契約テスト:
 > `tests/MWC.Core.Tests/CliEnterpriseSpecContractTests.cs`。
-> **残るは GUI 側**(`ConnectDialog` への Enterprise 入力欄追加)と `CertificatePickerDialog` の
-> 接続フロー配線で、これらが揃えば `CatImportService` の配線が「小差分」になる。
+> **残る GUI 側の未配線は** `CertificatePickerDialog` の接続フロー配線と、CAT XML を選ぶ
+> GUI インポート経路である。
 
 eduroam の PEAP/EAP-TTLS は CAT XML に実際の認証情報を含まない(各利用者の学内アカウントは
-XML 配布後にユーザー自身が入力する設計が eduroam の仕様そのもの)ため、`CatImportService` を
-真に機能させるには **先に Enterprise 認証情報入力 UI を新規構築する必要がある**。
-XML パースだけ動かして認証情報を入力させない「インポート」機能は、登録はできても実際には
-接続できない(PEAP は `ProfileXmlBuilder` の検証で Username/Password 必須のため、
-そもそも登録時点で失敗する)半端な機能になるため、実装を見送った。
+XML 配布後にユーザー自身が入力する設計が eduroam の仕様そのもの)ため、GUI のインポート機能を
+追加する場合も、XML 解析後に利用者が自分の資格情報を入力できることが前提になる。CLI の
+`mwc import-cat` では、この不足分を `--username` と `-p` / `MWC_PASSWORD` で補って接続する。
 
-次に着手する場合の推奨順序: (1) Enterprise 用ユーザー名/パスワード入力パネルを
-`ConnectDialog` に追加(または新規ダイアログ)→ (2) `CertificatePickerDialog` を EAP-TLS
-選択時の接続フローに接続 → (3) その基盤の上で `CatImportService` の「XML を解析して
-SSID/EAP種別/サーバー検証情報を事前入力し、残りをユーザーに入力させる」インポート機能を追加。
-(1)(2) は `CatImportService` 単体よりずっと大きい作業(新規 UI 設計・全認証方式のゴールデン
+次に着手する場合の推奨順序: (1) `CertificatePickerDialog` を EAP-TLS 選択時の接続フローに接続
+→ (2) その基盤の上で GUI の `CatImportService` インポート機能(XML を解析して
+SSID/EAP種別/サーバー検証情報を事前入力し、残りをユーザーに入力させる)を追加。
+GUI 側作業は `CatImportService` 単体よりずっと大きい作業(新規 UI 設計・全認証方式のゴールデン
 テスト拡張・資格情報の安全な取り扱い検討)であり、§2b の SecureString 論点とも関連する。
 
 ### 2b. CLAUDE.md ルールと実装の乖離(**ユーザー裁定待ち — 勝手に解決しないこと**)
@@ -499,21 +499,21 @@ SSID ピン留めには 20 件上限があるのにアダプター項目には�
 2. ~~**高**: §1a のうち `RegulatoryDomainService`/`OweSelectionService` の配線~~ — 2026-07 に完了。
    前者は CLI `scan`・`AdapterViewModel`・`AdapterPanelViewModel` の3箇所、後者は
    `NetworkDetailViewModel` の6GHz 限定表示として配線。
-   `CatImportService`(eduroam インポート)は当初「小差分」と見積もっていたが、調査の結果
-   Enterprise 認証情報入力 UI 自体が GUI/CLI どちらにも存在しない、より根本的な欠落を発見した
-   ため §2a の「配線できない理由」欄へ格上げ・降格(単純な配線作業ではなくなったため優先度
-   リストの番号付けからは除外。次点は下記7)
+   `CatImportService`(eduroam インポート)は CLI `mwc import-cat` として配線済み。
+   GUI のインポート経路は未配線だが、調査当時に前提欠落とされた Enterprise 認証情報入力 UI は
+   `ConnectDialog` に存在する。残る GUI 論点は §2a のとおり証明書選択と CAT インポート経路
+   (次点は下記7)
 3. **中**: §2b の SecureString 裁定をリポジトリ所有者に仰ぐ(裁定なしでは進められない)
 4. **中**: §1a 残りの配線 or 削除判断(削除する場合は対応テストも削除。SDK 公開3サービス
    ―`CatImportService`/`Hotspot20Service`は残存、`OweSelectionService`/`RegulatoryDomainService`
    は既に配線済み― は削除不可、§1a 注記参照)
 5. **中**: `PrivacyAdvisoryService` — MAC ランダム化状態のプラットフォーム検出を新規実装後に配線
 6. **低**: §1c のプラットフォーム実装(実機がないと検証不能)
-7. Enterprise(802.1X)認証情報入力 — **CLI 側は 2026-07 完了**(`mwc connect --eap-type/
-   --username/--domain/--server-name`)。**残: GUI 側**(`ConnectDialog` への Enterprise 入力欄
-   追加 or 新規ダイアログ)+ `CertificatePickerDialog` の接続フロー配線。これが完了して初めて
-   `CatImportService` の配線が「小差分」になる。§2b の SecureString 裁定と合わせて検討すべき
-   (資格情報の安全な取り扱いという同じ論点を含むため)。
+7. EAP-TLS 証明書選択と GUI eduroam インポート — Enterprise(802.1X)認証情報入力自体は
+   **CLI/GUI ともに存在する**(CLI: `mwc connect --eap-type/--username/--domain/--server-name`、
+   GUI: `ConnectDialog` の Enterprise 入力欄)。**残: GUI 側**は `CertificatePickerDialog` の
+   接続フロー配線と、CAT XML を選ぶ GUI インポート経路。§2b の SecureString 裁定と合わせて
+   検討すべき(資格情報の安全な取り扱いという同じ論点を含むため)。
 
 ---
 

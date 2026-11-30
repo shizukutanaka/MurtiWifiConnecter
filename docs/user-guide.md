@@ -64,15 +64,21 @@ QR コードは標準の `WIFI:` URI スキームに準拠しているため、i
 
 ### EAP-TLS クライアント証明書
 
-企業ネットワークで証明書ベース認証を使う場合、接続ダイアログで「証明書を選択」を押すと Windows 証明書ストアから利用可能なクライアント証明書が一覧表示される。証明書の有効期限は色で示され、期限が近いものは警告色で表示される。
+企業ネットワークで証明書ベース認証 (EAP-TLS) を使う場合、クライアント証明書は事前に Windows のユーザー証明書ストアへインストールしておく。現時点の接続ダイアログに「証明書を選択」ボタンはなく、MWC から特定の証明書を指定することはできない。EAP-TLS で接続すると、Windows がユーザー証明書ストアから Client Authentication EKU を持つ適切な証明書を自動選択するプロファイルが使われる。
 
 ### eduroam
 
-大学や研究機関の eduroam ネットワークには、CAT (Configuration Assistant Tool) からダウンロードした設定ファイル (`.eap-config`) をインポートして接続できる。設定 → eduroam インポートから XML ファイルを選ぶだけで接続プロファイルが自動生成される。
+大学や研究機関の eduroam ネットワークには、CAT (Configuration Assistant Tool) からダウンロードした設定ファイル (`.eap-config`) を CLI の `mwc import-cat` でインポートして接続できる。現時点で GUI の設定画面に eduroam インポート機能はない。
+
+```bash
+mwc import-cat eduroam.eap-config --username you@univ.ac.jp -p PASS
+```
+
+`-p` を省略した場合は `MWC_PASSWORD` 環境変数を読む。CAT XML には利用者の資格情報が含まれないため、PEAP / EAP-TTLS では `--username` とパスワードが必要。`--dry-run` を付けると接続せずに解析結果を確認できる。
 
 ### Group Policy / Intune
 
-IT 管理者は Group Policy または Microsoft Intune で MWC の動作を制御できる。接続可能な SSID のホワイトリスト、設定変更の禁止、最低セキュリティレベルの強制などが可能。詳細は管理者向けドキュメントを参照。
+現時点では、Group Policy または Microsoft Intune で MWC の動作を制御する機能はない。接続可能な SSID の制限、設定変更の禁止、最低セキュリティレベルの強制などの管理機能も実装されていない。詳細は [FAQ](faq.md) を参照。
 
 ## テーマ
 
