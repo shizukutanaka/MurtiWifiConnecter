@@ -148,9 +148,7 @@
   <data name="Status_UpdateAvailable"><value>✦ নতুন সংস্করণ {0} উপলব্ধ</value></data>
   <data name="Error_Operation"><value>অপারেশন ত্রুটি: {0}</value></data>
   <data name="Status_Hidden"><value>লুকানো হয়েছে: {0}</value></data>
-  <data name="Captive_Loading"><value>লোড হচ্ছে...</value></data>
   <data name="Captive_InternetOk"><value>✓ ইন্টারনেট সংযোগ যাচাই করা হয়েছে</value></data>
-  <data name="Captive_PageLoaded"><value>পৃষ্ঠা লোড হয়েছে</value></data>
   <data name="Confirm_DeleteTitle"><value>মুছে ফেলা নিশ্চিত করুন</value></data>
   <data name="About_Version"><value>সংস্করণ {0}</value></data>
   <data name="QR_Copied"><value>কপি করা হয়েছে — Wi-Fi QR কোড</value></data>
@@ -252,6 +250,9 @@ WPA3, Enterprise, QR কোড এবং CLI সমর্থন।</value></data
   <data name="Progress_DialogAutomation"><value>সংযোগ অগ্রগতি</value></data>
   <data name="Captive_DialogAutomation"><value>ক্যাপটিভ পোর্টাল সাইন-ইন</value></data>
   <data name="Captive_OpenExternal"><value>ব্রাউজারে খুলুন</value></data>
+  <data name="Captive_BrowserInstructions"><value>আপনার ব্রাউজারে পোর্টাল খুলুন, সাইন-ইন সম্পূর্ণ করুন, তারপর এখানে ফিরে এসে সংযোগ যাচাই করুন।</value></data>
+  <data name="Captive_PortalAddress"><value>পোর্টাল সাইন-ইন ঠিকানা</value></data>
+  <data name="Captive_BrowserOpenFailed"><value>ডিফল্ট ব্রাউজার খোলা যায়নি। উপরে দেখানো ঠিকানাটি ম্যানুয়ালি খুলুন।</value></data>
   <data name="Action_Skip"><value>এড়িয়ে যান</value></data>
   <data name="Captive_Done"><value>সংযুক্ত</value></data>
   <data name="Trouble_WindowTitle"><value>সংযোগ সমস্যা</value></data>

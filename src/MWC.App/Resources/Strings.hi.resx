@@ -148,9 +148,7 @@
   <data name="Status_UpdateAvailable"><value>✦ नया संस्करण {0} उपलब्ध</value></data>
   <data name="Error_Operation"><value>ऑपरेशन त्रुटि: {0}</value></data>
   <data name="Status_Hidden"><value>छिपाया गया: {0}</value></data>
-  <data name="Captive_Loading"><value>लोड हो रहा है...</value></data>
   <data name="Captive_InternetOk"><value>✓ इंटरनेट कनेक्शन सत्यापित</value></data>
-  <data name="Captive_PageLoaded"><value>पृष्ठ लोड हुआ</value></data>
   <data name="Confirm_DeleteTitle"><value>हटाने की पुष्टि करें</value></data>
   <data name="About_Version"><value>संस्करण {0}</value></data>
   <data name="QR_Copied"><value>कॉपी किया गया — Wi-Fi QR कोड</value></data>
@@ -252,6 +250,9 @@ WPA3, Enterprise, QR कोड और CLI सपोर्ट।</value></data>
   <data name="Progress_DialogAutomation"><value>कनेक्शन प्रगति</value></data>
   <data name="Captive_DialogAutomation"><value>कैप्टिव पोर्टल साइन-इन</value></data>
   <data name="Captive_OpenExternal"><value>ब्राउज़र में खोलें</value></data>
+  <data name="Captive_BrowserInstructions"><value>अपने ब्राउज़र में पोर्टल खोलें, साइन-इन पूरा करें, फिर यहाँ लौटकर कनेक्शन सत्यापित करें।</value></data>
+  <data name="Captive_PortalAddress"><value>पोर्टल साइन-इन पता</value></data>
+  <data name="Captive_BrowserOpenFailed"><value>डिफ़ॉल्ट ब्राउज़र नहीं खुल सका। ऊपर दिखाया गया पता मैन्युअल रूप से खोलें।</value></data>
   <data name="Action_Skip"><value>छोड़ें</value></data>
   <data name="Captive_Done"><value>जुड़ा हुआ</value></data>
   <data name="Trouble_WindowTitle"><value>कनेक्शन समस्या</value></data>

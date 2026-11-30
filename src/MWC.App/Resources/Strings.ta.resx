@@ -148,9 +148,7 @@
   <data name="Status_UpdateAvailable"><value>✦ புதிய பதிப்பு {0} கிடைக்கிறது</value></data>
   <data name="Error_Operation"><value>செயல்பாட்டுப் பிழை: {0}</value></data>
   <data name="Status_Hidden"><value>மறைக்கப்பட்டது: {0}</value></data>
-  <data name="Captive_Loading"><value>ஏற்றுகிறது...</value></data>
   <data name="Captive_InternetOk"><value>✓ இணைய இணைப்பு சரிபார்க்கப்பட்டது</value></data>
-  <data name="Captive_PageLoaded"><value>பக்கம் ஏற்றப்பட்டது</value></data>
   <data name="Confirm_DeleteTitle"><value>நீக்குதலை உறுதிப்படுத்தவும்</value></data>
   <data name="About_Version"><value>பதிப்பு {0}</value></data>
   <data name="QR_Copied"><value>நகலெடுக்கப்பட்டது — Wi-Fi QR குறியீடு</value></data>
@@ -252,6 +250,9 @@ WPA3, Enterprise, QR குறியீடு மற்றும் CLI ஆத�
   <data name="Progress_DialogAutomation"><value>இணைப்பு முன்னேற்றம்</value></data>
   <data name="Captive_DialogAutomation"><value>கேப்டிவ் போர்டல் உள்நுழைவு</value></data>
   <data name="Captive_OpenExternal"><value>உலாவியில் திற</value></data>
+  <data name="Captive_BrowserInstructions"><value>உங்கள் உலாவியில் போர்டலைத் திறந்து, உள்நுழைவை முடித்து, பின்னர் இங்கு திரும்பி இணைப்பைச் சரிபார்க்கவும்.</value></data>
+  <data name="Captive_PortalAddress"><value>போர்டல் உள்நுழைவு முகவரி</value></data>
+  <data name="Captive_BrowserOpenFailed"><value>இயல்புநிலை உலாவியைத் திறக்க முடியவில்லை. மேலே காட்டப்பட்டுள்ள முகவரியை கைமுறையாகத் திறக்கவும்.</value></data>
   <data name="Action_Skip"><value>தவிர்</value></data>
   <data name="Captive_Done"><value>இணைக்கப்பட்டது</value></data>
   <data name="Trouble_WindowTitle"><value>இணைப்பு சிக்கல்</value></data>

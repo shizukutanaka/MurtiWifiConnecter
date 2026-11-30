@@ -153,9 +153,7 @@
   <data name="Status_UpdateAvailable"><value>✦ New version {0} available</value></data>
   <data name="Error_Operation"><value>Operation error: {0}</value></data>
   <data name="Status_Hidden"><value>Hidden: {0}</value></data>
-  <data name="Captive_Loading"><value>Loading...</value></data>
   <data name="Captive_InternetOk"><value>✓ Internet connection verified</value></data>
-  <data name="Captive_PageLoaded"><value>Page loaded</value></data>
   <data name="Confirm_DeleteTitle"><value>Confirm deletion</value></data>
   <data name="About_Version"><value>Version {0}</value></data>
   <data name="QR_Copied"><value>Copied — Wi-Fi QR code</value></data>
@@ -257,6 +255,9 @@ Supporte WPA3, Enterprise, QR code et CLI.</value></data>
   <data name="Progress_DialogAutomation"><value>Progression de la connexion</value></data>
   <data name="Captive_DialogAutomation"><value>Authentification du portail captif</value></data>
   <data name="Captive_OpenExternal"><value>Ouvrir dans le navigateur</value></data>
+  <data name="Captive_BrowserInstructions"><value>Ouvrez le portail dans votre navigateur, terminez la connexion, puis revenez ici et vérifiez la connexion.</value></data>
+  <data name="Captive_PortalAddress"><value>Adresse de connexion au portail</value></data>
+  <data name="Captive_BrowserOpenFailed"><value>Impossible d’ouvrir le navigateur par défaut. Ouvrez manuellement l’adresse affichée ci-dessus.</value></data>
   <data name="Action_Skip"><value>Ignorer</value></data>
   <data name="Captive_Done"><value>Connecté</value></data>
   <data name="Trouble_WindowTitle"><value>Problème de connexion</value></data>

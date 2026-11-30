@@ -1,59 +1,90 @@
 using System;
+using System.Threading;
 using System.Windows;
-using System.Windows.Navigation;
+using System.Windows.Automation;
+using Microsoft.Extensions.DependencyInjection;
 using MWC.App.Services;
+using MWC.Core.Abstractions;
 
 namespace MWC.App.Views;
 
 public partial class CaptivePortalDialog : Window
 {
+    // NCSI のリダイレクト検査 URL。埋め込み描画はせず、利用者の既定ブラウザに
+    // 開かせることでポータル側のリダイレクト先をブラウザの最新の保護機能に委ねる。
     private const string CaptiveProbe = "http://www.msftconnecttest.com/redirect";
 
-    public CaptivePortalDialog(string ssid)
+    private readonly Guid? _adapterId;
+    private readonly IConnectivityChecker _connectivity;
+    private bool _internetVerified;
+
+    public CaptivePortalDialog(string ssid, Guid? adapterId = null)
+        : this(ssid, adapterId, App.Host.Services.GetRequiredService<IConnectivityChecker>())
+    {
+    }
+
+    internal CaptivePortalDialog(string ssid, Guid? adapterId, IConnectivityChecker connectivity)
     {
         InitializeComponent();
+        _adapterId    = adapterId;
+        _connectivity = connectivity;
         SsidLabel.Text = ssid;
-        UrlLabel.Text  = CaptiveProbe;
-        Browser.Navigate(new Uri(CaptiveProbe));
+        UrlBox.Text    = CaptiveProbe;
     }
-
-    private void OnNavigating(object sender, NavigatingCancelEventArgs e)
-    {
-        // 埋め込み WebBrowser (レガシー IE エンジン) は信頼できない可能性のある
-        // キャプティブポータルを描画する。悪意あるポータルが file:// やカスタムスキームへ
-        // リダイレクトしてローカルファイル開示・スキーム悪用を狙う恐れがあるため、
-        // http/https 以外の絶対 URI へのナビゲーションは拒否する (R6 BrowserLauncher と
-        // 同じ多層防御をエンジン内部のナビゲーションにも適用)。
-        if (e.Uri is { IsAbsoluteUri: true } uri &&
-            uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps)
-        {
-            // URL 自体はログに残さず、ブロックの事実のみ記録する。
-            Serilog.Log.Warning("Captive portal blocked a non-http(s) navigation (scheme blocked for safety)");
-            e.Cancel = true;
-            return;
-        }
-        UrlLabel.Text  = e.Uri?.ToString() ?? "";
-        StatusLabel.Text = MWC.App.Resources.L.Get("Captive_Loading");
-    }
-
-    private void OnLoaded(object sender, NavigationEventArgs e)
-    {
-        var url = e.Uri?.ToString() ?? "";
-        StatusLabel.Text = url.Contains("msftconnecttest.com/connecttest.txt")
-            ? MWC.App.Resources.L.Get("Captive_InternetOk")
-            : MWC.App.Resources.L.Get("Captive_PageLoaded");
-    }
-
-    // 以前ここに OnNavigationFailed ハンドラがあったが、WPF の WebBrowser には
-    // NavigationFailed イベント自体が存在せず (XAML 側 MC3072)、一度も配線
-    // できていなかったため削除した。失敗時の案内が要るなら、タイマーで
-    // LoadCompleted の未達を検出する方式が別途必要。
 
     private void OnOpenExternal(object sender, RoutedEventArgs e)
     {
-        BrowserLauncher.OpenHttp(CaptiveProbe);
+        // BrowserLauncher 側が http/https の絶対 URI のみに限定する。
+        // URL は定数であり、ログにも URL を残さない。
+        StatusLabel.Text = BrowserLauncher.OpenHttp(CaptiveProbe)
+            ? MWC.App.Resources.L.Get("Captive_BrowserInstructions")
+            : MWC.App.Resources.L.Get("Captive_BrowserOpenFailed");
     }
 
-    private void OnDone(object sender, RoutedEventArgs e) { DialogResult = true;  Close(); }
-    private void OnSkip(object sender, RoutedEventArgs e) { DialogResult = false; Close(); }
+    private async void OnCheckConnection(object sender, RoutedEventArgs e)
+    {
+        CheckConnectionButton.IsEnabled = false;
+        OpenPortalButton.IsEnabled      = false;
+        StatusLabel.Text = MWC.App.Resources.L.Get("Progress_CheckInternet");
+
+        try
+        {
+            // 接続直後と同じアダプターにプローブを束縛し、別アダプター経由の
+            // 疎通をポータル認証完了と誤判定しないようにする。
+            var status = await _connectivity.CheckAsync(_adapterId);
+            if (status.HasInternet)
+            {
+                _internetVerified = true;
+                StatusLabel.Text  = MWC.App.Resources.L.Get("Captive_InternetOk");
+                CloseButton.Content = MWC.App.Resources.L.CaptiveDone;
+                AutomationProperties.SetName(CloseButton, MWC.App.Resources.L.CaptiveDone);
+                CloseButton.Focus();
+            }
+            else
+            {
+                StatusLabel.Text = status.CaptivePortalDetected
+                    ? MWC.App.Resources.L.Get("Notify_CaptivePortal")
+                    : MWC.App.Resources.L.Get("Notify_NoInternet");
+            }
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException and not ThreadAbortException)
+        {
+            // IConnectivityChecker は通常失敗を status で返すが、async void イベント
+            // ハンドラから例外を逃がさないよう契約違反もここで記録して握る。
+            Serilog.Log.Warning(ex, "Captive portal connectivity recheck failed");
+            StatusLabel.Text = MWC.App.Resources.L.Get("Notify_NoInternet");
+        }
+        finally
+        {
+            CheckConnectionButton.IsEnabled = true;
+            OpenPortalButton.IsEnabled      = true;
+        }
+    }
+
+    private void OnClose(object sender, RoutedEventArgs e)
+    {
+        if (_internetVerified)
+            DialogResult = true;
+        Close();
+    }
 }

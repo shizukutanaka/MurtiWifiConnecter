@@ -2,69 +2,61 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:r="clr-namespace:MWC.App.Resources"
-        Title="{x:Static r:L.CaptiveSignInRequired}" Width="640" Height="520"
+        Title="{x:Static r:L.CaptiveSignInRequired}" Width="520" SizeToContent="Height"
         WindowStartupLocation="CenterOwner"
         Background="{DynamicResource BgBrush}" Foreground="{DynamicResource FgBrush}"
         AutomationProperties.Name="{x:Static r:L.CaptiveDialogAutomation}">
-    <Grid>
+    <Grid Margin="16">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>  <!-- ヘッダ -->
-            <RowDefinition Height="*"/>     <!-- ブラウザ -->
-            <RowDefinition Height="Auto"/>  <!-- フッタ -->
+            <RowDefinition Height="Auto"/>  <!-- 外部ブラウザ導線 -->
+            <RowDefinition Height="Auto"/>  <!-- 状態確認 -->
         </Grid.RowDefinitions>
 
-        <!-- ヘッダ (Apple Safari の外観に近い) -->
+        <!-- ヘッダ -->
         <Border Grid.Row="0" Background="{DynamicResource SurfaceBrush}"
                 BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1"
-                Padding="12,10">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-
-                <StackPanel Grid.Column="0" Orientation="Horizontal">
-                    <TextBlock Text="🌐" FontSize="16" VerticalAlignment="Center"
-                               Margin="0,0,8,0"/>
-                    <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="{x:Static r:L.CaptiveSignInRequired}" FontSize="13"
-                                   FontWeight="SemiBold"/>
-                        <TextBlock x:Name="SsidLabel" FontSize="11"
-                                   Foreground="{DynamicResource FgMutedBrush}"/>
-                    </StackPanel>
+                Padding="4,0,4,12">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="🌐" FontSize="18" VerticalAlignment="Center"
+                           Margin="0,0,10,0"/>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{x:Static r:L.CaptiveSignInRequired}" FontSize="15"
+                               FontWeight="SemiBold"/>
+                    <TextBlock x:Name="SsidLabel" FontSize="11"
+                               Foreground="{DynamicResource FgMutedBrush}"/>
                 </StackPanel>
-
-                <!-- URL バー (読み取り専用) -->
-                <Border Grid.Column="1" Background="{DynamicResource SurfaceHoverBrush}" CornerRadius="6"
-                        Margin="12,0" Padding="10,5">
-                    <TextBlock x:Name="UrlLabel" FontSize="11"
-                               Foreground="{DynamicResource FgMutedBrush}" VerticalAlignment="Center"
-                               FontFamily="Cascadia Mono, Consolas, monospace"
-                               TextTrimming="CharacterEllipsis"/>
-                </Border>
-
-                <Button Grid.Column="2"
-                        Content="{x:Static r:L.CaptiveOpenExternal}"
-                        AutomationProperties.Name="{x:Static r:L.CaptiveOpenExternal}"
-                        Click="OnOpenExternal" Padding="10,6"
-                        Background="{DynamicResource SurfaceHoverBrush}" Foreground="{DynamicResource FgMutedBrush}"
-                        BorderThickness="0" FontSize="11"/>
-            </Grid>
+            </StackPanel>
         </Border>
 
-        <!-- WebBrowser -->
-        <!-- WPF の WebBrowser には NavigationFailed イベントが存在しない
-             (それは Frame/NavigationService のもの)。失敗時は LoadCompleted が
-             発火しないことでしか判別できないため、ここではフックしない。 -->
-        <WebBrowser Grid.Row="1" x:Name="Browser"
-                    Navigating="OnNavigating"
-                    LoadCompleted="OnLoaded"/>
+        <!-- 意図的に埋め込みブラウザを置かない。
+             キャプティブポータルの HTML/JS は信頼できないネットワーク境界の
+             コンテンツであり、アプリ内で描画せず既定ブラウザへ引き渡す。 -->
+        <StackPanel Grid.Row="1" Margin="0,18">
+            <TextBlock Text="{x:Static r:L.CaptiveBrowserInstructions}"
+                       TextWrapping="Wrap" FontSize="13" LineHeight="19"/>
 
-        <!-- フッタ -->
+            <Border Background="{DynamicResource SurfaceHoverBrush}" CornerRadius="6"
+                    Margin="0,12,0,0" Padding="10,7">
+                <TextBox x:Name="UrlBox" IsReadOnly="True" BorderThickness="0"
+                         Background="Transparent" Foreground="{DynamicResource FgMutedBrush}"
+                         FontSize="11" FontFamily="Cascadia Mono, Consolas, monospace"
+                         AutomationProperties.Name="{x:Static r:L.CaptivePortalAddress}"/>
+            </Border>
+
+            <Button x:Name="OpenPortalButton"
+                    Content="{x:Static r:L.CaptiveOpenExternal}"
+                    AutomationProperties.Name="{x:Static r:L.CaptiveOpenExternal}"
+                    Click="OnOpenExternal" Padding="14,7" Margin="0,12,0,0"
+                    HorizontalAlignment="Left"
+                    Background="{DynamicResource AccentBrush}" Foreground="{DynamicResource AccentTextBrush}"
+                    FontWeight="SemiBold" BorderThickness="0"/>
+        </StackPanel>
+
+        <!-- 状態確認 -->
         <Border Grid.Row="2" Background="{DynamicResource SurfaceBrush}"
                 BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,1,0,0"
-                Padding="12,10">
+                Margin="-16,0" Padding="16,12">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
@@ -73,21 +65,23 @@
                 </Grid.ColumnDefinitions>
 
                 <TextBlock Grid.Column="0" x:Name="StatusLabel"
-                           Text="{x:Static r:L.CaptiveLoading}" FontSize="11"
-                           Foreground="{DynamicResource FgMutedBrush}" VerticalAlignment="Center"/>
+                           Text="{x:Static r:L.NotifyCaptivePortal}" FontSize="11"
+                           TextWrapping="Wrap"
+                           Foreground="{DynamicResource FgMutedBrush}" VerticalAlignment="Center"
+                           Margin="0,0,12,0"/>
 
-                <Button Grid.Column="1"
-                        Content="{x:Static r:L.ActionSkip}"
-                        AutomationProperties.Name="{x:Static r:L.ActionSkip}"
-                        Click="OnSkip" Padding="12,7" Margin="0,0,8,0"
+                <Button Grid.Column="1" x:Name="CheckConnectionButton"
+                        Content="{x:Static r:L.StepInternet}"
+                        AutomationProperties.Name="{x:Static r:L.StepInternet}"
+                        Click="OnCheckConnection" Padding="12,7" Margin="0,0,8,0" IsDefault="True"
                         Background="{DynamicResource SurfaceHoverBrush}" Foreground="{DynamicResource FgMutedBrush}"
                         BorderThickness="0"/>
-                <Button Grid.Column="2"
-                        Content="{x:Static r:L.CaptiveDone}"
-                        AutomationProperties.Name="{x:Static r:L.CaptiveDone}"
-                        Click="OnDone" Padding="14,7" IsDefault="True"
-                        Background="{DynamicResource AccentBrush}" Foreground="{DynamicResource AccentTextBrush}"
-                        FontWeight="SemiBold" BorderThickness="0"/>
+                <Button Grid.Column="2" x:Name="CloseButton"
+                        Content="{x:Static r:L.ActionSkip}"
+                        AutomationProperties.Name="{x:Static r:L.ActionSkip}"
+                        Click="OnClose" Padding="14,7"
+                        Background="{DynamicResource SurfaceHoverBrush}" Foreground="{DynamicResource FgMutedBrush}"
+                        BorderThickness="0"/>
             </Grid>
         </Border>
     </Grid>

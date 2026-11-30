@@ -153,9 +153,7 @@
   <data name="Status_UpdateAvailable"><value>✦ New version {0} available</value></data>
   <data name="Error_Operation"><value>Operation error: {0}</value></data>
   <data name="Status_Hidden"><value>Hidden: {0}</value></data>
-  <data name="Captive_Loading"><value>Loading...</value></data>
   <data name="Captive_InternetOk"><value>✓ Internet connection verified</value></data>
-  <data name="Captive_PageLoaded"><value>Page loaded</value></data>
   <data name="Confirm_DeleteTitle"><value>Confirm deletion</value></data>
   <data name="About_Version"><value>Version {0}</value></data>
   <data name="QR_Copied"><value>Copied — Wi-Fi QR code</value></data>
@@ -257,6 +255,9 @@ Supports WPA3, Enterprise, QR code &amp; CLI.</value></data>
   <data name="Progress_DialogAutomation"><value>Connection progress</value></data>
   <data name="Captive_DialogAutomation"><value>Captive portal sign-in</value></data>
   <data name="Captive_OpenExternal"><value>Open in browser</value></data>
+  <data name="Captive_BrowserInstructions"><value>Open the portal in your browser, complete sign-in, then return here and verify the connection.</value></data>
+  <data name="Captive_PortalAddress"><value>Portal sign-in address</value></data>
+  <data name="Captive_BrowserOpenFailed"><value>Could not open the default browser. Open the address shown above manually.</value></data>
   <data name="Action_Skip"><value>Skip</value></data>
   <data name="Captive_Done"><value>Connected</value></data>
   <data name="Trouble_WindowTitle"><value>Connection problem</value></data>

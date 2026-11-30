@@ -70,6 +70,7 @@ public static class L
     public static string CertExpiry90(int days)         => Format("Cert_Expiry90", days);
     public static string CertExpiryOk(int days)         => Format("Cert_ExpiryOk", days);
     public static string CaptiveSignInRequired   => Get("Captive_SignInRequired");
+    public static string NotifyCaptivePortal     => Get("Notify_CaptivePortal");
     public static string StatusConnectedOk       => Get("Status_ConnectedOk");
     public static string StatusConnectionFailed  => Get("Status_ConnectionFailed");
 
@@ -231,7 +232,9 @@ public static class L
     // ─── CaptivePortalDialog ──────────────────────────────────────────
     public static string CaptiveDialogAutomation   => Get("Captive_DialogAutomation");
     public static string CaptiveOpenExternal       => Get("Captive_OpenExternal");
-    public static string CaptiveLoading            => Get("Captive_Loading");
+    public static string CaptiveBrowserInstructions => Get("Captive_BrowserInstructions");
+    public static string CaptivePortalAddress      => Get("Captive_PortalAddress");
+    public static string StepInternet              => Get("Step_Internet");
     public static string ActionSkip                => Get("Action_Skip");
     public static string CaptiveDone               => Get("Captive_Done");
 
