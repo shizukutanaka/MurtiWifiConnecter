@@ -20,9 +20,16 @@ namespace MWC.Core.Services;
 /// </summary>
 public sealed class AdapterPreferencesService
 {
-    private static readonly string ConfigPath = Path.Combine(
+    /// <summary>既定の保存先。ユーザーごとの LocalApplicationData 配下。</summary>
+    public static string DefaultConfigPath { get; } = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "MWC", "adapters.json");
+
+    /// <summary>
+    /// 実際の保存先。既定は <see cref="DefaultConfigPath"/>。
+    /// テストでは実ユーザーのファイルを汚染しないよう一時パスを注入する。
+    /// </summary>
+    private readonly string ConfigPath;
 
     private static readonly JsonSerializerOptions JsonWriteOptions = new() { WriteIndented = true };
 
@@ -37,9 +44,15 @@ public sealed class AdapterPreferencesService
 
     /// <summary>コンストラクタ。永続化ファイルから設定を読み込む。
     /// logger 省略時は NullLogger を使う (テスト容易性のため)。</summary>
-    public AdapterPreferencesService(ILogger<AdapterPreferencesService>? log = null)
+    /// <param name="log">ロガー。省略時は NullLogger。</param>
+    /// <param name="configPath">
+    /// 設定ファイルの保存先。省略時は <see cref="DefaultConfigPath"/>。
+    /// テストは実ユーザーのファイルを汚染しないよう一時パスを渡す。
+    /// </param>
+    public AdapterPreferencesService(ILogger<AdapterPreferencesService>? log = null, string? configPath = null)
     {
         _log = log ?? Microsoft.Extensions.Logging.Abstractions.NullLogger<AdapterPreferencesService>.Instance;
+        ConfigPath = configPath ?? DefaultConfigPath;
         _store = Load();
     }
 
@@ -252,8 +265,31 @@ public sealed class AdapterPreferencesService
         try
         {
             var json = File.ReadAllText(ConfigPath);
-            var list = JsonSerializer.Deserialize<List<AdapterPreferences>>(json);
-            return list?.ToDictionary(p => p.AdapterId) ?? new();
+            var list = JsonSerializer.Deserialize<List<AdapterPreferences?>>(json);
+            if (list is null) return new();
+
+            var result = new Dictionary<Guid, AdapterPreferences>();
+            var skippedNulls = 0;
+            var skippedDuplicates = 0;
+            foreach (var prefs in list)
+            {
+                if (prefs is null)
+                {
+                    skippedNulls++;
+                    continue;
+                }
+                if (!result.TryAdd(prefs.AdapterId, prefs))
+                    skippedDuplicates++;
+            }
+
+            var skipped = skippedNulls + skippedDuplicates;
+            if (skipped > 0)
+            {
+                _log.LogWarning(
+                    "Skipped {SkippedCount} invalid adapter prefs entries in {Path}: {NullCount} null, {DuplicateCount} duplicate AdapterId",
+                    skipped, ConfigPath, skippedNulls, skippedDuplicates);
+            }
+            return result;
         }
         catch (JsonException ex)
         {
