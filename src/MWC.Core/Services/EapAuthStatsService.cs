@@ -133,7 +133,28 @@ public sealed class EapAuthStatsService
         try
         {
             var json = File.ReadAllText(StatsPath);
-            return JsonSerializer.Deserialize<List<EapAuthStat>>(json) ?? new();
+            var list = JsonSerializer.Deserialize<List<EapAuthStat?>>(json);
+            if (list is null) return new();
+
+            var result = new List<EapAuthStat>(list.Count);
+            var skippedNulls = 0;
+            foreach (var entry in list)
+            {
+                if (entry is null)
+                {
+                    skippedNulls++;
+                    continue;
+                }
+                result.Add(entry);
+            }
+
+            if (skippedNulls > 0)
+            {
+                _log.LogWarning(
+                    "Skipped {SkippedCount} null EAP stats entries in {Path}",
+                    skippedNulls, StatsPath);
+            }
+            return result;
         }
         catch (JsonException ex)
         {

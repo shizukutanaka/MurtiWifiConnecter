@@ -187,7 +187,28 @@ public sealed class NetworkHistoryService
         try
         {
             var json = File.ReadAllText(HistoryPath);
-            return JsonSerializer.Deserialize<List<ConnectionHistoryEntry>>(json) ?? new();
+            var list = JsonSerializer.Deserialize<List<ConnectionHistoryEntry?>>(json);
+            if (list is null) return new();
+
+            var result = new List<ConnectionHistoryEntry>(list.Count);
+            var skippedNulls = 0;
+            foreach (var entry in list)
+            {
+                if (entry is null)
+                {
+                    skippedNulls++;
+                    continue;
+                }
+                result.Add(entry);
+            }
+
+            if (skippedNulls > 0)
+            {
+                _log.LogWarning(
+                    "Skipped {SkippedCount} null history entries in {Path}",
+                    skippedNulls, HistoryPath);
+            }
+            return result;
         }
         catch (JsonException ex)
         {
