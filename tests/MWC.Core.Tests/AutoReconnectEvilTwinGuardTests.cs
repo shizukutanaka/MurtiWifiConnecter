@@ -199,6 +199,44 @@ public class AutoReconnectEvilTwinGuardTests
     }
 
     [Fact]
+    public void ImportBaselineSkipsNullEntriesFromJsonAndRestoresValidOnes()
+    {
+        // AutoReconnectService.LoadBaseline と同じく JSON から List<TrustedApBaseline> へ
+        // デシリアライズする実経路を再現する。破損データに null 要素が混ざっても、
+        // 読める項目は復元しなければならない。
+        var validJson = System.Text.Json.JsonSerializer.Serialize(
+            new TrustedApBaseline("Good", AuthMethod.WPA2Enterprise, new List<string>()));
+        var restored = System.Text.Json.JsonSerializer
+            .Deserialize<List<TrustedApBaseline>>($"[null,{validJson}]");
+
+        restored.Should().NotBeNull();
+        var detector = new EvilTwinDetector();
+        var act = () => detector.ImportBaseline(restored!);
+
+        act.Should().NotThrow();
+        var rogue = Net("Good", AuthMethod.Open, "FF:EE:DD:44:55:66");
+        detector.Analyze(rogue, new List<WifiNetwork> { rogue })
+            .Reasons.Should().Contain(r => r.Contains("downgrade"),
+                because: "a corrupt null element must not discard the valid entries around it");
+    }
+
+    [Fact]
+    public void ImportBaselineWithOnlyNullEntriesFromJsonDoesNotThrow()
+    {
+        // null 要素だけでも読込全体が例外で失われてはならない。
+        // 復元できる項目が無い場合は、ベースラインは空のままになる。
+        var restored = System.Text.Json.JsonSerializer
+            .Deserialize<List<TrustedApBaseline>>("[null]");
+
+        restored.Should().NotBeNull();
+        var detector = new EvilTwinDetector();
+        var act = () => detector.ImportBaseline(restored!);
+
+        act.Should().NotThrow();
+        detector.ExportBaseline().Should().BeEmpty();
+    }
+
+    [Fact]
     public void ExportBaselineRoundTripsThroughJson()
     {
         // 実際の永続化は JSON 経由 (AutoReconnectService)。
