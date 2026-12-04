@@ -184,14 +184,14 @@ public sealed class EvilTwinDetector
     /// <summary>
     /// <see cref="ExportBaseline"/> で書き出したベースラインを復元する。
     /// 既存の学習内容には加算的にマージする(復元後に RecordTrusted しても消えない)。
-    /// 不正な項目 (SSID 空) は黙って読み飛ばす — 破損データでフィルタ全体を
+    /// 不正な項目 (null / SSID 空) は黙って読み飛ばす — 破損データでフィルタ全体を
     /// 失うより、読める分だけでも防御を復旧させる方が安全側。
     /// </summary>
     public void ImportBaseline(IEnumerable<TrustedApBaseline> baseline)
     {
         foreach (var entry in baseline)
         {
-            if (string.IsNullOrEmpty(entry.Ssid)) continue;
+            if (entry is null || string.IsNullOrEmpty(entry.Ssid)) continue;
 
             _knownAuth[entry.Ssid] = entry.Auth;
 
