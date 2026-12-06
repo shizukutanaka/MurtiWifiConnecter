@@ -1,0 +1,97 @@
+﻿using System.Text.Json;
+using FluentAssertions;
+using MWC.App.Services;
+using Xunit;
+
+namespace MWC.Core.Tests;
+
+/// <summary>
+/// SettingsService.Load が読み込む SSID リストの正規化に対する回帰テスト。
+/// System.Text.Json は JSON null をプロパティ初期化子より優先するため、
+/// {"PinnedNetworks":null} は null リストとして materialize される。
+/// </summary>
+public class SettingsServiceListLoadGuardTests
+{
+    [Fact]
+    public void NullPinnedNetworksListNormalizesToEmpty()
+    {
+        var settings = Deserialize("""
+        { "PinnedNetworks": null }
+        """);
+        settings.PinnedNetworks.Should().BeNull(
+            because: "this test must exercise the JSON-null input that caused the original defect");
+
+        var normalized = SettingsService.NormalizeLoadedSettings(settings);
+
+        normalized.PinnedNetworks.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void NullHiddenNetworksListNormalizesToEmpty()
+    {
+        var settings = Deserialize("""
+        { "HiddenNetworks": null }
+        """);
+        settings.HiddenNetworks.Should().BeNull(
+            because: "HiddenNetworks has the same JSON-null failure shape as PinnedNetworks");
+
+        var normalized = SettingsService.NormalizeLoadedSettings(settings);
+
+        normalized.HiddenNetworks.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void NullAndEmptyElementsAreRemovedAndValidEntriesAreRetained()
+    {
+        var settings = Deserialize("""
+        {
+          "PinnedNetworks": [ "Home", null, "", "Cafe" ],
+          "HiddenNetworks": [ null, "Hidden", "", "Other" ]
+        }
+        """);
+
+        var normalized = SettingsService.NormalizeLoadedSettings(settings);
+
+        normalized.PinnedNetworks.Should().Equal("Home", "Cafe");
+        normalized.HiddenNetworks.Should().Equal("Hidden", "Other");
+    }
+
+    [Fact]
+    public void ExactDuplicatesAreRemovedOnceAndOriginalOrderIsPreserved()
+    {
+        var settings = Deserialize("""
+        {
+          "PinnedNetworks": [ "One", "Two", "One", "one", "Two", "Three" ],
+          "HiddenNetworks": [ "A", "B", "A", "C", "B" ]
+        }
+        """);
+
+        var normalized = SettingsService.NormalizeLoadedSettings(settings);
+
+        // 完全一致のみ重複と見なす。"One" と "one" は別 SSID として保持する。
+        normalized.PinnedNetworks.Should().Equal("One", "Two", "one", "Three");
+        normalized.HiddenNetworks.Should().Equal("A", "B", "C");
+    }
+
+    [Fact]
+    public void WellFormedListsScalarsAndUnknownFieldsRemainCompatible()
+    {
+        var settings = Deserialize("""
+        {
+          "Language": "en",
+          "PinnedNetworks": [ "Office", "Office 5GHz" ],
+          "HiddenNetworks": [ "Cafe" ],
+          "FutureUnknownSetting": { "Enabled": true }
+        }
+        """);
+
+        var normalized = SettingsService.NormalizeLoadedSettings(settings);
+
+        normalized.Language.Should().Be("en");
+        normalized.PinnedNetworks.Should().Equal("Office", "Office 5GHz");
+        normalized.HiddenNetworks.Should().Equal("Cafe");
+    }
+
+    private static AppSettings Deserialize(string json)
+        => JsonSerializer.Deserialize<AppSettings>(json)!;
+}

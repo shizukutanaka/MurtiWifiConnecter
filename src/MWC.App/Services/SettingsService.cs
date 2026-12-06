@@ -1,4 +1,5 @@
-using System;
+﻿using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -36,11 +37,42 @@ public sealed class SettingsService
 
     public SettingsService(ILogger<SettingsService> log)
     {
-        _log     = log;
+        _log = log;
         _current = Load();
     }
 
     public bool IsPinned(string ssid) => _current.PinnedNetworks.Contains(ssid);
+
+    /// <summary>
+    /// 永続化ファイルから読み込んだ設定を正規化する。
+    /// System.Text.Json は JSON の null をプロパティ初期化子より優先するため、
+    /// リスト本体が null になり得る。また人手編集や旧版の不具合で null/空要素や
+    /// 重複が残っている場合がある。ここでは null リストを空リストへ戻し、
+    /// null/空文字列要素と完全一致の重複を除き、有効な要素の元の順序を保持する。
+    /// </summary>
+    public static AppSettings NormalizeLoadedSettings(AppSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        return settings with
+        {
+            PinnedNetworks = NormalizeNetworkList(settings.PinnedNetworks),
+            HiddenNetworks = NormalizeNetworkList(settings.HiddenNetworks)
+        };
+    }
+
+    private static List<string> NormalizeNetworkList(IEnumerable<string?>? networks)
+    {
+        var normalized = new List<string>();
+        if (networks is null) return normalized;
+
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var ssid in networks)
+        {
+            if (string.IsNullOrEmpty(ssid) || !seen.Add(ssid)) continue;
+            normalized.Add(ssid);
+        }
+        return normalized;
+    }
 
     public void TogglePin(string ssid)
     {
@@ -96,7 +128,8 @@ public sealed class SettingsService
             if (File.Exists(ConfigPath))
             {
                 var json = File.ReadAllText(ConfigPath);
-                return JsonSerializer.Deserialize<AppSettings>(json, Opts) ?? new();
+                var settings = JsonSerializer.Deserialize<AppSettings>(json, Opts) ?? new();
+                return NormalizeLoadedSettings(settings);
             }
         }
         catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException and not ThreadAbortException) { _log.LogWarning(ex, "Settings load failed, using defaults"); }
@@ -139,4 +172,4 @@ public sealed record AppSettings
 }
 
 public enum DisplayMode { Simple, Expert }
-public enum AppTheme    { Dark, Light, System, Fluent, Solarized, Nord, Catppuccin }
+public enum AppTheme { Dark, Light, System, Fluent, Solarized, Nord, Catppuccin }
