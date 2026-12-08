@@ -74,6 +74,44 @@ public class SettingsServiceListLoadGuardTests
     }
 
     [Fact]
+    public void NullLanguageNormalizesToDefaultJapanese()
+    {
+        var settings = Deserialize("""
+        { "Language": null }
+        """);
+        settings.Language.Should().BeNull(
+            because: "this test must exercise the JSON-null input that caused the original defect");
+
+        var normalized = SettingsService.NormalizeLoadedSettings(settings);
+
+        normalized.Language.Should().Be("ja");
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void EmptyOrWhitespaceLanguageNormalizesToDefaultJapanese(string language)
+    {
+        var settings = Deserialize("{ \"Language\": " + JsonSerializer.Serialize(language) + " }");
+
+        var normalized = SettingsService.NormalizeLoadedSettings(settings);
+
+        normalized.Language.Should().Be("ja");
+    }
+
+    [Theory]
+    [InlineData("en")]
+    [InlineData("auto")]
+    public void MeaningfulLanguageValuesArePreserved(string language)
+    {
+        var settings = Deserialize("{ \"Language\": " + JsonSerializer.Serialize(language) + " }");
+
+        var normalized = SettingsService.NormalizeLoadedSettings(settings);
+
+        normalized.Language.Should().Be(language);
+    }
+
+    [Fact]
     public void WellFormedListsScalarsAndUnknownFieldsRemainCompatible()
     {
         var settings = Deserialize("""
