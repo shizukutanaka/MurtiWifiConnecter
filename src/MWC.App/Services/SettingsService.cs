@@ -49,12 +49,16 @@ public sealed class SettingsService
     /// リスト本体が null になり得る。また人手編集や旧版の不具合で null/空要素や
     /// 重複が残っている場合がある。ここでは null リストを空リストへ戻し、
     /// null/空文字列要素と完全一致の重複を除き、有効な要素の元の順序を保持する。
+    /// Language も同じ経路で null/空白になり得るため "ja" へ戻す。
+    /// "en"/"auto" や未知の言語コードなど空白でない値は前方互換のため保持し、
+    /// 解釈は ApplyLanguage 側の既存フォールバックに委ねる。
     /// </summary>
     public static AppSettings NormalizeLoadedSettings(AppSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
         return settings with
         {
+            Language = string.IsNullOrWhiteSpace(settings.Language) ? "ja" : settings.Language,
             PinnedNetworks = NormalizeNetworkList(settings.PinnedNetworks),
             HiddenNetworks = NormalizeNetworkList(settings.HiddenNetworks)
         };
