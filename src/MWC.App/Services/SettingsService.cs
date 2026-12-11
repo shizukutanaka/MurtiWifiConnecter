@@ -52,6 +52,8 @@ public sealed class SettingsService
     /// Language も同じ経路で null/空白になり得るため "ja" へ戻す。
     /// "en"/"auto" や未知の言語コードなど空白でない値は前方互換のため保持し、
     /// 解釈は ApplyLanguage 側の既存フォールバックに委ねる。
+    /// AutoScanIntervalSeconds は設定 UI の選択肢範囲 [0, 300] にクランプする
+    /// (負値は消費側が無効として扱うため 0=無効へ、300 超は UI の最大選択肢 300 へ)。
     /// </summary>
     public static AppSettings NormalizeLoadedSettings(AppSettings settings)
     {
@@ -59,6 +61,7 @@ public sealed class SettingsService
         return settings with
         {
             Language = string.IsNullOrWhiteSpace(settings.Language) ? "ja" : settings.Language,
+            AutoScanIntervalSeconds = Math.Clamp(settings.AutoScanIntervalSeconds, 0, 300),
             PinnedNetworks = NormalizeNetworkList(settings.PinnedNetworks),
             HiddenNetworks = NormalizeNetworkList(settings.HiddenNetworks)
         };

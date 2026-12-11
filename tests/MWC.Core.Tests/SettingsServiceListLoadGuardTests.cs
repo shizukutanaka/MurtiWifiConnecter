@@ -130,6 +130,47 @@ public class SettingsServiceListLoadGuardTests
         normalized.HiddenNetworks.Should().Equal("Cafe");
     }
 
+    [Theory]
+    [InlineData(int.MinValue)]
+    [InlineData(-5)]
+    public void NegativeAutoScanIntervalNormalizesToDisabled(int interval)
+    {
+        var settings = Deserialize("{ \"AutoScanIntervalSeconds\": " + interval + " }");
+
+        var normalized = SettingsService.NormalizeLoadedSettings(settings);
+
+        // 負値は消費側が「無効」として扱うため 0=無効へ寄せる。
+        normalized.AutoScanIntervalSeconds.Should().Be(0);
+    }
+
+    [Theory]
+    [InlineData(301)]
+    [InlineData(86400)]
+    [InlineData(int.MaxValue)]
+    public void AutoScanIntervalAboveUiMaximumNormalizesToMaxOption(int interval)
+    {
+        var settings = Deserialize("{ \"AutoScanIntervalSeconds\": " + interval + " }");
+
+        var normalized = SettingsService.NormalizeLoadedSettings(settings);
+
+        // 設定 UI の最大選択肢は 300 秒。int.MaxValue は DispatcherTimer で
+        // 約68年の間隔になり自動スキャンが黙って死ぬため、UI 上限へ寄せる。
+        normalized.AutoScanIntervalSeconds.Should().Be(300);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(15)]
+    [InlineData(300)]
+    public void InRangeAutoScanIntervalIsPreserved(int interval)
+    {
+        var settings = Deserialize("{ \"AutoScanIntervalSeconds\": " + interval + " }");
+
+        var normalized = SettingsService.NormalizeLoadedSettings(settings);
+
+        normalized.AutoScanIntervalSeconds.Should().Be(interval);
+    }
+
     private static AppSettings Deserialize(string json)
         => JsonSerializer.Deserialize<AppSettings>(json)!;
 }
