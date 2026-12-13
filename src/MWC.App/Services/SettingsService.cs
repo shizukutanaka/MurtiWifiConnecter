@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading.Tasks;
@@ -54,17 +55,84 @@ public sealed class SettingsService
     /// 解釈は ApplyLanguage 側の既存フォールバックに委ねる。
     /// AutoScanIntervalSeconds は設定 UI の選択肢範囲 [0, 300] にクランプする
     /// (負値は消費側が無効として扱うため 0=無効へ、300 超は UI の最大選択肢 300 へ)。
+    /// 未定義の enum 数値も既定値へ戻す。1つの enum 値の破損で他の正常な設定まで失わないため。
     /// </summary>
     public static AppSettings NormalizeLoadedSettings(AppSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
         return settings with
         {
+            DisplayMode = Enum.IsDefined(settings.DisplayMode) ? settings.DisplayMode : DisplayMode.Simple,
+            Theme = Enum.IsDefined(settings.Theme) ? settings.Theme : AppTheme.Dark,
             Language = string.IsNullOrWhiteSpace(settings.Language) ? "ja" : settings.Language,
             AutoScanIntervalSeconds = Math.Clamp(settings.AutoScanIntervalSeconds, 0, 300),
             PinnedNetworks = NormalizeNetworkList(settings.PinnedNetworks),
             HiddenNetworks = NormalizeNetworkList(settings.HiddenNetworks)
         };
+    }
+
+    /// <summary>
+    /// 設定 JSON 内の未知の enum 名だけを既定値へ置き換える。
+    /// System.Text.Json は定義済みでない enum 名で JsonException を投げ、
+    /// Load の catch が設定全体を既定値へ戻す。1つの enum 値の破損で他の正常な設定まで失わないため、
+    /// DisplayMode/Theme の壊れた値だけを局所的に修正する。数値は例外にならないため、
+    /// 未定義値の判定は NormalizeLoadedSettings 側に委ねてここでは変更しない。
+    /// JSON として解析できない入力はそのまま返し、従来どおり Load 側で全体既定値へフォールバックする。
+    /// </summary>
+    public static string SanitizeSettingsJson(string json)
+    {
+        ArgumentNullException.ThrowIfNull(json);
+
+        try
+        {
+            using var document = JsonDocument.Parse(json);
+            if (document.RootElement.ValueKind != JsonValueKind.Object) return json;
+
+            using var stream = new MemoryStream();
+            using (var writer = new Utf8JsonWriter(stream))
+            {
+                writer.WriteStartObject();
+                foreach (var property in document.RootElement.EnumerateObject())
+                {
+                    writer.WritePropertyName(property.Name);
+                    if (property.NameEquals(nameof(AppSettings.DisplayMode)) &&
+                        ShouldSanitizeEnumValue<DisplayMode>(property.Value))
+                    {
+                        writer.WriteStringValue(nameof(DisplayMode.Simple));
+                    }
+                    else if (property.NameEquals(nameof(AppSettings.Theme)) &&
+                             ShouldSanitizeEnumValue<AppTheme>(property.Value))
+                    {
+                        writer.WriteStringValue(nameof(AppTheme.Dark));
+                    }
+                    else
+                    {
+                        property.Value.WriteTo(writer);
+                    }
+                }
+                writer.WriteEndObject();
+            }
+            return Encoding.UTF8.GetString(stream.ToArray());
+        }
+        catch (JsonException)
+        {
+            return json;
+        }
+    }
+
+    private static bool ShouldSanitizeEnumValue<TEnum>(JsonElement value)
+        where TEnum : struct, Enum
+    {
+        if (value.ValueKind == JsonValueKind.Number) return false;
+        if (value.ValueKind == JsonValueKind.String)
+        {
+            var text = value.GetString();
+            foreach (var name in Enum.GetNames<TEnum>())
+            {
+                if (string.Equals(text, name, StringComparison.OrdinalIgnoreCase)) return false;
+            }
+        }
+        return true;
     }
 
     private static List<string> NormalizeNetworkList(IEnumerable<string?>? networks)
@@ -134,7 +202,7 @@ public sealed class SettingsService
         {
             if (File.Exists(ConfigPath))
             {
-                var json = File.ReadAllText(ConfigPath);
+                var json = SanitizeSettingsJson(File.ReadAllText(ConfigPath));
                 var settings = JsonSerializer.Deserialize<AppSettings>(json, Opts) ?? new();
                 return NormalizeLoadedSettings(settings);
             }
