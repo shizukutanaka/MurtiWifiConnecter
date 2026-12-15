@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+using System.Reflection;
 using FluentAssertions;
+using MWC.App.Services;
 using MWC.Core.Models;
 using MWC.Core.Services;
 using Xunit;
@@ -196,6 +198,42 @@ public class AutoReconnectEvilTwinGuardTests
         var rogue = Net("Good", AuthMethod.Open, "FF:EE:DD:44:55:66");
         detector.Analyze(rogue, new List<WifiNetwork> { rogue })
             .Reasons.Should().Contain(r => r.Contains("downgrade"));
+    }
+
+    [Fact]
+    public void ImportBaselineSkipsUnknownAuthValues()
+    {
+        // 未知の認証方式を Open などへ推測すると、降格判定の基準そのものが偽データになる。
+        // 解釈できない Auth を持つ項目は復元せず、既知の項目だけを守る。
+        var detector = new EvilTwinDetector();
+        detector.ImportBaseline(new[]
+        {
+            new TrustedApBaseline("BadAuth", (AuthMethod)999, new List<string>()),
+            new TrustedApBaseline("Good", AuthMethod.WPA2Enterprise, new List<string>()),
+        });
+
+        detector.ExportBaseline().Should().NotContain(e => e.Ssid == "BadAuth");
+        detector.ExportBaseline().Should().Contain(e => e.Ssid == "Good");
+    }
+
+    [Fact]
+    public void BaselineDeserializerSkipsOutOfRangeAuthEntryAndReturnsValidOnes()
+    {
+        // LoadBaseline が使う項目単位の復元を固定する。int 範囲外の Auth 1 件で
+        // 有効なベースライン全体が空にフォールバックしてはならない。
+        var validJson = System.Text.Json.JsonSerializer.Serialize(
+            new TrustedApBaseline("Good", AuthMethod.WPA2Enterprise, new List<string>()));
+        var json = "[{\"Ssid\":\"Bad\",\"Auth\":1e999,\"Vendors\":[]}," + validJson + "]";
+        var method = typeof(AutoReconnectService).GetMethod(
+            "DeserializeBaselineEntries", BindingFlags.NonPublic | BindingFlags.Static);
+        method.Should().NotBeNull();
+
+        object?[] args = { json, 0 };
+        var restored = (List<TrustedApBaseline>)method!.Invoke(null, args)!;
+
+        restored.Should().HaveCount(1);
+        restored[0].Ssid.Should().Be("Good");
+        ((int)args[1]!).Should().Be(1);
     }
 
     [Fact]
