@@ -265,7 +265,7 @@ public sealed class AdapterPreferencesService
         try
         {
             var json = File.ReadAllText(ConfigPath);
-            var list = JsonSerializer.Deserialize<List<AdapterPreferences?>>(json);
+            var list = JsonListLoadHelper.DeserializeEntries<AdapterPreferences>(json, out var skippedInvalid);
             if (list is null) return new();
 
             var result = new Dictionary<Guid, AdapterPreferences>();
@@ -278,16 +278,20 @@ public sealed class AdapterPreferencesService
                     skippedNulls++;
                     continue;
                 }
-                if (!result.TryAdd(prefs.AdapterId, prefs))
+                var normalized = prefs with
+                {
+                    PreferredBand = Enum.IsDefined(prefs.PreferredBand) ? prefs.PreferredBand : BandPreference.Any
+                };
+                if (!result.TryAdd(normalized.AdapterId, normalized))
                     skippedDuplicates++;
             }
 
-            var skipped = skippedNulls + skippedDuplicates;
+            var skipped = skippedNulls + skippedDuplicates + skippedInvalid;
             if (skipped > 0)
             {
                 _log.LogWarning(
-                    "Skipped {SkippedCount} invalid adapter prefs entries in {Path}: {NullCount} null, {DuplicateCount} duplicate AdapterId",
-                    skipped, ConfigPath, skippedNulls, skippedDuplicates);
+                    "Skipped {SkippedCount} invalid adapter prefs entries in {Path}: {NullCount} null, {DuplicateCount} duplicate AdapterId, {InvalidCount} invalid",
+                    skipped, ConfigPath, skippedNulls, skippedDuplicates, skippedInvalid);
             }
             return result;
         }

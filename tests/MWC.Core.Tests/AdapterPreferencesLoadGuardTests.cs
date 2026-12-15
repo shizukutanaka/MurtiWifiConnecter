@@ -88,6 +88,53 @@ public class AdapterPreferencesLoadGuardTests
         finally { Directory.Delete(dir, recursive: true); }
     }
 
+
+    [Fact]
+    public void UndefinedPreferredBandNormalizesToAnyWithoutLosingEntry()
+    {
+        var dir = NewTempDir();
+        try
+        {
+            var path = Path.Combine(dir, "adapters.json");
+            var id = Guid.NewGuid();
+            File.WriteAllText(path, $$"""
+            [
+              { "AdapterId": "{{id}}", "CustomLabel": "valid", "PreferredBand": 999 }
+            ]
+            """);
+
+            var svc = new AdapterPreferencesService(configPath: path);
+
+            svc.All().Should().HaveCount(1);
+            svc.Get(id).PreferredBand.Should().Be(BandPreference.Any);
+            svc.Get(id).CustomLabel.Should().Be("valid");
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    [Fact]
+    public void OutOfRangePreferredBandEntryIsSkippedWithoutLosingValidEntries()
+    {
+        var dir = NewTempDir();
+        try
+        {
+            var path = Path.Combine(dir, "adapters.json");
+            var validId = Guid.NewGuid();
+            File.WriteAllText(path, $$"""
+            [
+              { "AdapterId": "{{Guid.NewGuid()}}", "CustomLabel": "broken", "PreferredBand": 1e999 },
+              { "AdapterId": "{{validId}}", "CustomLabel": "valid" }
+            ]
+            """);
+
+            var svc = new AdapterPreferencesService(configPath: path);
+
+            svc.All().Should().HaveCount(1);
+            svc.Get(validId).CustomLabel.Should().Be("valid");
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
     private static string NewTempDir()
     {
         var dir = Path.Combine(Path.GetTempPath(), "mwc-tests", Guid.NewGuid().ToString("N"));

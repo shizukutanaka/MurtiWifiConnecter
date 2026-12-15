@@ -137,6 +137,24 @@ public class SettingsServiceEnumLoadGuardTests
         document.RootElement.GetProperty("DisplayMode").GetString().Should().Be("Simple");
     }
 
+
+    [Theory]
+    [InlineData("1e999")]
+    [InlineData("2147483648")]
+    [InlineData("-2147483649")]
+    [InlineData("1.5")]
+    public void OutOfRangeOrFractionalEnumNumberIsReplacedWithoutLosingOtherSettings(string value)
+    {
+        var json = "{ \"Theme\": " + value + ", \"Language\": \"en\", \"PinnedNetworks\": [ \"Home\" ] }";
+
+        using var document = JsonDocument.Parse(SettingsService.SanitizeSettingsJson(json));
+        var root = document.RootElement;
+
+        root.GetProperty("Theme").GetString().Should().Be("Dark");
+        root.GetProperty("Language").GetString().Should().Be("en");
+        root.GetProperty("PinnedNetworks").EnumerateArray().Select(x => x.GetString()).Should().Equal("Home");
+    }
+
     [Fact]
     public void MalformedJsonIsReturnedUnchanged()
     {

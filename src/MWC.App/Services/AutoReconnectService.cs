@@ -268,8 +268,12 @@ public sealed class AutoReconnectService : IAsyncDisposable, IDisposable
             if (!System.IO.File.Exists(BaselinePath)) return;
 
             var json = System.IO.File.ReadAllText(BaselinePath);
-            var data = System.Text.Json.JsonSerializer
-                .Deserialize<List<MWC.Core.Services.TrustedApBaseline>>(json);
+            var data = DeserializeBaselineEntries(json, out var skippedInvalid);
+            if (skippedInvalid > 0)
+            {
+                _log.LogWarning("Skipped {SkippedCount} invalid trusted-AP baseline entries in {Path}",
+                    skippedInvalid, BaselinePath);
+            }
             if (data is { Count: > 0 })
             {
                 _evilTwin.ImportBaseline(data);
@@ -283,6 +287,31 @@ public sealed class AutoReconnectService : IAsyncDisposable, IDisposable
         }
         catch (System.IO.IOException ex)          { _log.LogWarning(ex, "Could not read trusted-AP baseline"); }
         catch (UnauthorizedAccessException ex)     { _log.LogWarning(ex, "Access denied reading trusted-AP baseline"); }
+    }
+
+    private static List<MWC.Core.Services.TrustedApBaseline>? DeserializeBaselineEntries(
+        string json, out int invalidEntryCount)
+    {
+        invalidEntryCount = 0;
+        using var document = System.Text.Json.JsonDocument.Parse(json);
+        if (document.RootElement.ValueKind == System.Text.Json.JsonValueKind.Null) return null;
+        if (document.RootElement.ValueKind != System.Text.Json.JsonValueKind.Array)
+            throw new System.Text.Json.JsonException("Expected a JSON array.");
+
+        var entries = new List<MWC.Core.Services.TrustedApBaseline>();
+        foreach (var element in document.RootElement.EnumerateArray())
+        {
+            try
+            {
+                entries.Add(System.Text.Json.JsonSerializer
+                    .Deserialize<MWC.Core.Services.TrustedApBaseline>(element.GetRawText())!);
+            }
+            catch (System.Text.Json.JsonException)
+            {
+                invalidEntryCount++;
+            }
+        }
+        return entries;
     }
 
     /// <summary>

@@ -75,8 +75,9 @@ public sealed class SettingsService
     /// 設定 JSON 内の未知の enum 名だけを既定値へ置き換える。
     /// System.Text.Json は定義済みでない enum 名で JsonException を投げ、
     /// Load の catch が設定全体を既定値へ戻す。1つの enum 値の破損で他の正常な設定まで失わないため、
-    /// DisplayMode/Theme の壊れた値だけを局所的に修正する。数値は例外にならないため、
-    /// 未定義値の判定は NormalizeLoadedSettings 側に委ねてここでは変更しない。
+    /// DisplayMode/Theme の壊れた値だけを局所的に修正する。int に収まる数値は例外にならないため、
+    /// 未定義値の判定は NormalizeLoadedSettings 側に委ねる。int に収まらない数値や小数は
+    /// Deserialize が例外を投げて設定全体のフォールバックを招くため、ここで既定値へ置き換える。
     /// JSON として解析できない入力はそのまま返し、従来どおり Load 側で全体既定値へフォールバックする。
     /// </summary>
     public static string SanitizeSettingsJson(string json)
@@ -123,7 +124,7 @@ public sealed class SettingsService
     private static bool ShouldSanitizeEnumValue<TEnum>(JsonElement value)
         where TEnum : struct, Enum
     {
-        if (value.ValueKind == JsonValueKind.Number) return false;
+        if (value.ValueKind == JsonValueKind.Number) return !value.TryGetInt32(out _);
         if (value.ValueKind == JsonValueKind.String)
         {
             var text = value.GetString();

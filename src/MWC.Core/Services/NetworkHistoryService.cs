@@ -75,8 +75,8 @@ public sealed class NetworkHistoryService
                 _entries.Insert(0, existing with
                 {
                     LastConnected = DateTimeOffset.UtcNow,
-                    ConnectCount  = existing.ConnectCount + (success ? 1 : 0),
-                    FailCount     = existing.FailCount    + (success ? 0 : 1)
+                    ConnectCount  = success ? SaturatingIncrement(existing.ConnectCount) : existing.ConnectCount,
+                    FailCount     = success ? existing.FailCount : SaturatingIncrement(existing.FailCount)
                 });
             }
             else
@@ -131,8 +131,8 @@ public sealed class NetworkHistoryService
         lock (_lock) { recent = _entries.Where(e => e.LastConnected >= since).ToList(); }
         return new NetworkStatsSummary(
             Period:        TimeSpan.FromDays(days),
-            TotalConnects: recent.Sum(e => e.ConnectCount),
-            TotalFails:    recent.Sum(e => e.FailCount),
+            TotalConnects: SaturatingSum(recent.Select(e => e.ConnectCount)),
+            TotalFails:    SaturatingSum(recent.Select(e => e.FailCount)),
             UniqueNetworks: recent.Count,
             TopSsid:       recent.OrderByDescending(e => e.ConnectCount)
                                  .ThenBy(e => e.Ssid, StringComparer.Ordinal)
@@ -187,7 +187,7 @@ public sealed class NetworkHistoryService
         try
         {
             var json = File.ReadAllText(HistoryPath);
-            var list = JsonSerializer.Deserialize<List<ConnectionHistoryEntry?>>(json);
+            var list = JsonListLoadHelper.DeserializeEntries<ConnectionHistoryEntry>(json, out var skippedInvalid);
             if (list is null) return new();
 
             var result = new List<ConnectionHistoryEntry>(list.Count);
@@ -199,14 +199,14 @@ public sealed class NetworkHistoryService
                     skippedNulls++;
                     continue;
                 }
-                result.Add(entry);
+                result.Add(NormalizeLoadedEntry(entry));
             }
 
-            if (skippedNulls > 0)
+            if (skippedNulls > 0 || skippedInvalid > 0)
             {
                 _log.LogWarning(
-                    "Skipped {SkippedCount} null history entries in {Path}",
-                    skippedNulls, HistoryPath);
+                    "Skipped {SkippedCount} history entries in {Path}: {NullCount} null, {InvalidCount} invalid",
+                    skippedNulls + skippedInvalid, HistoryPath, skippedNulls, skippedInvalid);
             }
             return result;
         }
@@ -221,6 +221,27 @@ public sealed class NetworkHistoryService
         }
         catch (IOException ex) { _log.LogWarning(ex, "Failed to read history file {Path}", HistoryPath); return new(); }
         catch (UnauthorizedAccessException ex) { _log.LogWarning(ex, "Access denied reading history file {Path}", HistoryPath); return new(); }
+    }
+
+    private static ConnectionHistoryEntry NormalizeLoadedEntry(ConnectionHistoryEntry entry)
+        => entry with
+        {
+            ConnectCount = Math.Max(0, entry.ConnectCount),
+            FailCount = Math.Max(0, entry.FailCount)
+        };
+
+    private static int SaturatingIncrement(int value)
+        => value == int.MaxValue ? int.MaxValue : value + 1;
+
+    private static int SaturatingSum(IEnumerable<int> values)
+    {
+        long total = 0;
+        foreach (var value in values)
+        {
+            total += value;
+            if (total >= int.MaxValue) return int.MaxValue;
+        }
+        return (int)total;
     }
 
     // スナップショットをディスクへ書き込む。_lock の外で呼び、I/O 中に
@@ -276,7 +297,7 @@ public sealed record NetworkStatsSummary(
     string?  TopSsid)
 {
     public double SuccessRate =>
-        TotalConnects + TotalFails > 0
-            ? (double)TotalConnects / (TotalConnects + TotalFails)
+        (long)TotalConnects + TotalFails > 0
+            ? TotalConnects / ((double)TotalConnects + TotalFails)
             : 1.0;
 }

@@ -10,6 +10,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **One out-of-range persisted value no longer discards every valid persisted entry.**
+  Settings enum numbers outside `int` range are normalized before deserialization;
+  history, EAP-statistics, adapter-preferences, and trusted-AP baseline lists are
+  deserialized entry by entry so one malformed item is skipped while valid items survive.
+  Negative history/EAP counts are normalized to zero, count increments and rate totals
+  saturate instead of overflowing, undefined `PreferredBand` values fall back to `Any`,
+  and uninterpretable persisted EAP/authentication enum entries are not restored.
 - **Scan failures no longer masquerade as a successful scan with zero networks (audit H-4).**
   `IWifiService` now has `ScanWithStatusAsync`, returning a `ScanOutcome` with
   `None`/`PermissionDenied`/`Failed`; `WindowsWifiService` classifies the Windows 11 24H2+

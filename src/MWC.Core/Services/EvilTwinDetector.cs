@@ -191,7 +191,7 @@ public sealed class EvilTwinDetector
     {
         foreach (var entry in baseline)
         {
-            if (entry is null || string.IsNullOrEmpty(entry.Ssid)) continue;
+            if (entry is null || string.IsNullOrEmpty(entry.Ssid) || !Enum.IsDefined(entry.Auth)) continue;
 
             _knownAuth[entry.Ssid] = entry.Auth;
 

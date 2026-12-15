@@ -85,8 +85,8 @@ public sealed class EapAuthStatsService
                 _entries.Insert(0, existing with
                 {
                     LastAttempt  = DateTimeOffset.UtcNow,
-                    SuccessCount = existing.SuccessCount + (success ? 1 : 0),
-                    FailCount    = existing.FailCount    + (success ? 0 : 1)
+                    SuccessCount = success ? SaturatingIncrement(existing.SuccessCount) : existing.SuccessCount,
+                    FailCount    = success ? existing.FailCount : SaturatingIncrement(existing.FailCount)
                 });
             }
             else
@@ -133,11 +133,12 @@ public sealed class EapAuthStatsService
         try
         {
             var json = File.ReadAllText(StatsPath);
-            var list = JsonSerializer.Deserialize<List<EapAuthStat?>>(json);
+            var list = JsonListLoadHelper.DeserializeEntries<EapAuthStat>(json, out var skippedInvalid);
             if (list is null) return new();
 
             var result = new List<EapAuthStat>(list.Count);
             var skippedNulls = 0;
+            var skippedUnknownEapTypes = 0;
             foreach (var entry in list)
             {
                 if (entry is null)
@@ -145,14 +146,20 @@ public sealed class EapAuthStatsService
                     skippedNulls++;
                     continue;
                 }
-                result.Add(entry);
+                if (!Enum.IsDefined(entry.EapType))
+                {
+                    skippedUnknownEapTypes++;
+                    continue;
+                }
+                result.Add(NormalizeLoadedEntry(entry));
             }
 
-            if (skippedNulls > 0)
+            var skipped = skippedNulls + skippedInvalid + skippedUnknownEapTypes;
+            if (skipped > 0)
             {
                 _log.LogWarning(
-                    "Skipped {SkippedCount} null EAP stats entries in {Path}",
-                    skippedNulls, StatsPath);
+                    "Skipped {SkippedCount} EAP stats entries in {Path}: {NullCount} null, {InvalidCount} invalid, {UnknownEnumCount} unknown EAP type",
+                    skipped, StatsPath, skippedNulls, skippedInvalid, skippedUnknownEapTypes);
             }
             return result;
         }
@@ -168,6 +175,16 @@ public sealed class EapAuthStatsService
         catch (IOException ex) { _log.LogWarning(ex, "Failed to read EAP stats file {Path}", StatsPath); return new(); }
         catch (UnauthorizedAccessException ex) { _log.LogWarning(ex, "Access denied reading EAP stats file {Path}", StatsPath); return new(); }
     }
+
+    private static EapAuthStat NormalizeLoadedEntry(EapAuthStat entry)
+        => entry with
+        {
+            SuccessCount = Math.Max(0, entry.SuccessCount),
+            FailCount = Math.Max(0, entry.FailCount)
+        };
+
+    private static int SaturatingIncrement(int value)
+        => value == int.MaxValue ? int.MaxValue : value + 1;
 
     // スナップショットをディスクへ書き込む。_lock の外で呼び、I/O 中に
     // 読み取りをブロックしない。_saveLock で書き込み同士のみ直列化する。
@@ -199,9 +216,18 @@ public sealed record EapAuthStat(
 {
     /// <summary>成功率 (0.0-1.0)。記録がまだ無ければ 1.0(楽観値、UI 側で件数と併記すること)。</summary>
     public double SuccessRate =>
-        SuccessCount + FailCount > 0
-            ? (double)SuccessCount / (SuccessCount + FailCount)
+        (long)SuccessCount + FailCount > 0
+            ? SuccessCount / ((double)SuccessCount + FailCount)
             : 1.0;
 
-    public int TotalAttempts => SuccessCount + FailCount;
+    public int TotalAttempts
+    {
+        get
+        {
+            var total = (long)SuccessCount + FailCount;
+            if (total > int.MaxValue) return int.MaxValue;
+            if (total < int.MinValue) return int.MinValue;
+            return (int)total;
+        }
+    }
 }
