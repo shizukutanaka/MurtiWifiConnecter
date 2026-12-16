@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 
@@ -265,7 +266,8 @@ public sealed class AdapterPreferencesService
         try
         {
             var json = File.ReadAllText(ConfigPath);
-            var list = JsonListLoadHelper.DeserializeEntries<AdapterPreferences>(json, out var skippedInvalid);
+            var sanitizedJson = SanitizePreferredBandNumbers(json, out var sanitizedPreferredBands);
+            var list = JsonListLoadHelper.DeserializeEntries<AdapterPreferences>(sanitizedJson, out var skippedInvalid);
             if (list is null) return new();
 
             var result = new Dictionary<Guid, AdapterPreferences>();
@@ -293,6 +295,12 @@ public sealed class AdapterPreferencesService
                     "Skipped {SkippedCount} invalid adapter prefs entries in {Path}: {NullCount} null, {DuplicateCount} duplicate AdapterId, {InvalidCount} invalid",
                     skipped, ConfigPath, skippedNulls, skippedDuplicates, skippedInvalid);
             }
+            if (sanitizedPreferredBands > 0)
+            {
+                _log.LogWarning(
+                    "Reset {SanitizedCount} out-of-range PreferredBand values in {Path} to Any; the affected adapter entries were preserved",
+                    sanitizedPreferredBands, ConfigPath);
+            }
             return result;
         }
         catch (JsonException ex)
@@ -305,6 +313,47 @@ public sealed class AdapterPreferencesService
         }
         catch (IOException ex) { _log.LogWarning(ex, "Failed to read adapter prefs {Path}", ConfigPath); return new(); }
         catch (UnauthorizedAccessException ex) { _log.LogWarning(ex, "Access denied reading adapter prefs {Path}", ConfigPath); return new(); }
+    }
+
+    private static string SanitizePreferredBandNumbers(string json, out int sanitizedValueCount)
+    {
+        sanitizedValueCount = 0;
+        using var document = JsonDocument.Parse(json);
+        if (document.RootElement.ValueKind != JsonValueKind.Array) return json;
+
+        using var stream = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(stream))
+        {
+            writer.WriteStartArray();
+            foreach (var element in document.RootElement.EnumerateArray())
+            {
+                if (element.ValueKind != JsonValueKind.Object)
+                {
+                    element.WriteTo(writer);
+                    continue;
+                }
+
+                writer.WriteStartObject();
+                foreach (var property in element.EnumerateObject())
+                {
+                    writer.WritePropertyName(property.Name);
+                    if (property.NameEquals(nameof(AdapterPreferences.PreferredBand)) &&
+                        property.Value.ValueKind == JsonValueKind.Number &&
+                        !property.Value.TryGetInt32(out _))
+                    {
+                        writer.WriteNumberValue((int)BandPreference.Any);
+                        sanitizedValueCount++;
+                    }
+                    else
+                    {
+                        property.Value.WriteTo(writer);
+                    }
+                }
+                writer.WriteEndObject();
+            }
+            writer.WriteEndArray();
+        }
+        return Encoding.UTF8.GetString(stream.ToArray());
     }
 
     // スナップショットをディスクへ書き込む。_lock の外で呼び、I/O 中に
