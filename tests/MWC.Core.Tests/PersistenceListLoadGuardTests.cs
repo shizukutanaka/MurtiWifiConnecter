@@ -226,6 +226,40 @@ public class PersistenceListLoadGuardTests
     }
 
     [Fact]
+    public void EapAuthStatsSkipsOutOfRangeEapTypeEntryAndLoadsValidEntry()
+    {
+        var dir = NewTempDir();
+        try
+        {
+            var path = Path.Combine(dir, "eap-stats.json");
+            File.WriteAllText(path, """
+            [
+              {
+                "Ssid": "broken-eap-type-ssid",
+                "EapType": 1e999,
+                "SuccessCount": 4,
+                "FailCount": 2,
+                "LastAttempt": "2026-01-02T03:04:05+00:00"
+              },
+              {
+                "Ssid": "valid-eap-ssid",
+                "EapType": 13,
+                "SuccessCount": 4,
+                "FailCount": 2,
+                "LastAttempt": "2026-01-02T03:04:05+00:00"
+              }
+            ]
+            """);
+
+            var svc = new EapAuthStatsService(statsPath: path);
+
+            svc.GetAll().Should().HaveCount(1);
+            svc.GetStat("valid-eap-ssid", EapType.EAP_TLS).Should().NotBeNull();
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    [Fact]
     public void EapAuthStatsNegativeCountsNormalizeToZero()
     {
         var dir = NewTempDir();

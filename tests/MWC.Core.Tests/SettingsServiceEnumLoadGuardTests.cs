@@ -155,6 +155,51 @@ public class SettingsServiceEnumLoadGuardTests
         root.GetProperty("PinnedNetworks").EnumerateArray().Select(x => x.GetString()).Should().Equal("Home");
     }
 
+    [Theory]
+    [InlineData("1e999", 300)]
+    [InlineData("-1e999", 0)]
+    [InlineData("2147483648", 300)]
+    [InlineData("-2147483649", 0)]
+    public void OutOfRangeAutoScanIntervalIsClampedWithoutLosingOtherSettings(string value, int expected)
+    {
+        var json = "{ \"AutoScanIntervalSeconds\": " + value + ", \"Theme\": \"Light\", \"Language\": \"en\" }";
+
+        using var document = JsonDocument.Parse(SettingsService.SanitizeSettingsJson(json));
+        var root = document.RootElement;
+
+        root.GetProperty("AutoScanIntervalSeconds").GetInt32().Should().Be(expected);
+        root.GetProperty("Theme").GetString().Should().Be("Light");
+        root.GetProperty("Language").GetString().Should().Be("en");
+    }
+
+    [Fact]
+    public void ValidAutoScanIntervalIsPreserved()
+    {
+        const string json = """
+        { "AutoScanIntervalSeconds": 15, "Theme": "Light" }
+        """;
+
+        using var document = JsonDocument.Parse(SettingsService.SanitizeSettingsJson(json));
+
+        document.RootElement.GetProperty("AutoScanIntervalSeconds").GetInt32().Should().Be(15);
+        document.RootElement.GetProperty("Theme").GetString().Should().Be("Light");
+    }
+
+    [Fact]
+    public void FractionalAutoScanIntervalIsReplacedWithDefaultWithoutLosingOtherSettings()
+    {
+        const string json = """
+        { "AutoScanIntervalSeconds": 1.5, "Theme": "Light", "Language": "en" }
+        """;
+
+        using var document = JsonDocument.Parse(SettingsService.SanitizeSettingsJson(json));
+        var root = document.RootElement;
+
+        root.GetProperty("AutoScanIntervalSeconds").GetInt32().Should().Be(15);
+        root.GetProperty("Theme").GetString().Should().Be("Light");
+        root.GetProperty("Language").GetString().Should().Be("en");
+    }
+
     [Fact]
     public void MalformedJsonIsReturnedUnchanged()
     {

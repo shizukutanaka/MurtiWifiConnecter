@@ -113,7 +113,7 @@ public class AdapterPreferencesLoadGuardTests
     }
 
     [Fact]
-    public void OutOfRangePreferredBandEntryIsSkippedWithoutLosingValidEntries()
+    public void OutOfRangePreferredBandNormalizesToAnyWithoutLosingEntryOrValidEntries()
     {
         var dir = NewTempDir();
         try
@@ -129,8 +129,10 @@ public class AdapterPreferencesLoadGuardTests
 
             var svc = new AdapterPreferencesService(configPath: path);
 
-            svc.All().Should().HaveCount(1);
+            svc.All().Should().HaveCount(2);
             svc.Get(validId).CustomLabel.Should().Be("valid");
+            var repaired = svc.All().Single(p => p.CustomLabel == "broken");
+            repaired.PreferredBand.Should().Be(BandPreference.Any);
         }
         finally { Directory.Delete(dir, recursive: true); }
     }

@@ -106,6 +106,11 @@ public sealed class SettingsService
                     {
                         writer.WriteStringValue(nameof(AppTheme.Dark));
                     }
+                    else if (property.NameEquals(nameof(AppSettings.AutoScanIntervalSeconds)) &&
+                             ShouldSanitizeInt32Value(property.Value))
+                    {
+                        writer.WriteNumberValue(GetAutoScanIntervalReplacement(property.Value));
+                    }
                     else
                     {
                         property.Value.WriteTo(writer);
@@ -134,6 +139,19 @@ public sealed class SettingsService
             }
         }
         return true;
+    }
+
+    private static bool ShouldSanitizeInt32Value(JsonElement value)
+        => value.ValueKind != JsonValueKind.Number || !value.TryGetInt32(out _);
+
+    private static int GetAutoScanIntervalReplacement(JsonElement value)
+    {
+        if (value.ValueKind == JsonValueKind.Number && value.TryGetDouble(out var seconds))
+        {
+            if (seconds > int.MaxValue) return 300;
+            if (seconds < int.MinValue) return 0;
+        }
+        return 15;
     }
 
     private static List<string> NormalizeNetworkList(IEnumerable<string?>? networks)
