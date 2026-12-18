@@ -128,29 +128,27 @@ public sealed class CatImportService
     private static CatProfile? ParseProvider(XElement provider, XNamespace ns)
     {
         // SSID 抽出
-        var ssidElement = provider.Descendants(ns + "SSID")
-            .Concat(provider.Descendants("SSID"))
+        var ssidElement = DescendantsInEitherNamespace(provider, ns, "SSID")
             .FirstOrDefault();
         var ssid = ssidElement?.Value?.Trim() ?? "eduroam";
 
         // EAP type 抽出
-        var eapTypeEl = provider.Descendants(ns + "EAPMethod")
-            .Concat(provider.Descendants("EAPMethod"))
-            .SelectMany(el => el.Descendants(ns + "Type").Concat(el.Descendants("Type")))
+        var eapTypeEl = DescendantsInEitherNamespace(provider, ns, "EAPMethod")
+            .SelectMany(el => DescendantsInEitherNamespace(el, ns, "Type"))
             .FirstOrDefault();
         if (!int.TryParse(eapTypeEl?.Value, out var eapTypeNum)) return null;
+        if (!Enum.IsDefined(typeof(EapType), eapTypeNum)) return null;
         var eapType = (EapType)eapTypeNum;
 
         // Server name 抽出
-        var serverNames = provider.Descendants(ns + "ServerName")
-            .Concat(provider.Descendants("ServerName"))
+        var serverNames = DescendantsInEitherNamespace(provider, ns, "ServerName")
             .Select(el => el.Value.Trim())
             .Where(s => !string.IsNullOrEmpty(s))
             .ToList();
 
         // CA 証明書 (Base64 DER) → SHA-1 サムプリントを取得
         var caThumbs = new List<string>();
-        foreach (var caEl in provider.Descendants(ns + "CA").Concat(provider.Descendants("CA")))
+        foreach (var caEl in DescendantsInEitherNamespace(provider, ns, "CA"))
         {
             var base64 = caEl.Value.Trim().Replace("\n", "").Replace("\r", "").Replace(" ", "");
             var thumb  = ComputeThumbprint(base64);
@@ -158,18 +156,15 @@ public sealed class CatImportService
         }
 
         // 匿名 ID
-        var anonId = provider.Descendants(ns + "AnonymousIdentity")
-            .Concat(provider.Descendants("AnonymousIdentity"))
+        var anonId = DescendantsInEitherNamespace(provider, ns, "AnonymousIdentity")
             .FirstOrDefault()?.Value?.Trim();
 
         // 組織名
-        var orgName = provider.Descendants(ns + "DisplayName")
-            .Concat(provider.Descendants("DisplayName"))
+        var orgName = DescendantsInEitherNamespace(provider, ns, "DisplayName")
             .FirstOrDefault()?.Value?.Trim();
 
         // ドメイン
-        var domain = provider.Descendants(ns + "Domain")
-            .Concat(provider.Descendants("Domain"))
+        var domain = DescendantsInEitherNamespace(provider, ns, "Domain")
             .FirstOrDefault()?.Value?.Trim();
 
         return new CatProfile(
@@ -180,6 +175,15 @@ public sealed class CatImportService
             CaThumbprints:     caThumbs,
             AnonymousIdentity: anonId,
             Domain:            domain);
+    }
+
+    private static IEnumerable<XElement> DescendantsInEitherNamespace(
+        XElement parent, XNamespace ns, string localName)
+    {
+        var inDocumentNamespace = parent.Descendants(ns + localName);
+        return ns == XNamespace.None
+            ? inDocumentNamespace
+            : inDocumentNamespace.Concat(parent.Descendants(localName));
     }
 
     private static string? ComputeThumbprint(string base64Der)
