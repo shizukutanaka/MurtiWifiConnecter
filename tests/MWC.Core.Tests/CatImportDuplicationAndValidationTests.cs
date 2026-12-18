@@ -9,6 +9,9 @@ namespace MWC.Core.Tests;
 
 public class CatImportDuplicationAndValidationTests
 {
+    private static readonly string[] ExpectedServerNames =
+        { "radius1.example.ac.jp", "radius2.example.ac.jp" };
+
     private const string NoNamespaceXml = """
         <EAPIdentityProviderList>
           <EAPIdentityProvider>
@@ -33,8 +36,7 @@ public class CatImportDuplicationAndValidationTests
     {
         var profile = new CatImportService().ParseEapConfig(NoNamespaceXml).Single();
 
-        profile.ServerNames.Should().BeEquivalentTo(
-            new[] { "radius1.example.ac.jp", "radius2.example.ac.jp" });
+        profile.ServerNames.Should().BeEquivalentTo(ExpectedServerNames);
     }
 
     [Fact]
