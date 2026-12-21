@@ -137,6 +137,88 @@ public class AdapterPreferencesLoadGuardTests
         finally { Directory.Delete(dir, recursive: true); }
     }
 
+    [Fact]
+    public void NullSsidListsNormalizeToEmptyAndAutoReconnectDoesNotThrow()
+    {
+        var dir = NewTempDir();
+        try
+        {
+            var path = Path.Combine(dir, "adapters.json");
+            var id = Guid.NewGuid();
+            File.WriteAllText(path, $$"""
+            [
+              {
+                "AdapterId": "{{id}}",
+                "IsEnabled": true,
+                "AutoConnectPriority": null,
+                "PinnedSsids": null
+              }
+            ]
+            """);
+
+            var svc = new AdapterPreferencesService(configPath: path);
+
+            svc.Get(id).AutoConnectPriority.Should().BeEmpty();
+            svc.Get(id).PinnedSsids.Should().BeEmpty();
+            Action act = () => svc.IsAutoReconnectEnabled(id);
+            act.Should().NotThrow();
+            svc.IsAutoReconnectEnabled(id).Should().BeFalse();
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    [Fact]
+    public void NullAndEmptySsidElementsAreRemovedAndValidEntriesAreRetained()
+    {
+        var dir = NewTempDir();
+        try
+        {
+            var path = Path.Combine(dir, "adapters.json");
+            var id = Guid.NewGuid();
+            File.WriteAllText(path, $$"""
+            [
+              {
+                "AdapterId": "{{id}}",
+                "AutoConnectPriority": [ "Home", null, "", "Cafe" ],
+                "PinnedSsids": [ null, "Pinned", "", "Office" ]
+              }
+            ]
+            """);
+
+            var svc = new AdapterPreferencesService(configPath: path);
+
+            svc.Get(id).AutoConnectPriority.Should().Equal("Home", "Cafe");
+            svc.Get(id).PinnedSsids.Should().Equal("Pinned", "Office");
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    [Fact]
+    public void ExactDuplicateSsidEntriesAreRemovedOnceAndOriginalOrderIsPreserved()
+    {
+        var dir = NewTempDir();
+        try
+        {
+            var path = Path.Combine(dir, "adapters.json");
+            var id = Guid.NewGuid();
+            File.WriteAllText(path, $$"""
+            [
+              {
+                "AdapterId": "{{id}}",
+                "AutoConnectPriority": [ "One", "Two", "One", "one", "Two", "Three" ],
+                "PinnedSsids": [ "A", "B", "A", "C", "B" ]
+              }
+            ]
+            """);
+
+            var svc = new AdapterPreferencesService(configPath: path);
+
+            svc.Get(id).AutoConnectPriority.Should().Equal("One", "Two", "one", "Three");
+            svc.Get(id).PinnedSsids.Should().Equal("A", "B", "C");
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
     private static string NewTempDir()
     {
         var dir = Path.Combine(Path.GetTempPath(), "mwc-tests", Guid.NewGuid().ToString("N"));

@@ -282,6 +282,8 @@ public sealed class AdapterPreferencesService
                 }
                 var normalized = prefs with
                 {
+                    AutoConnectPriority = NormalizeSsidList(prefs.AutoConnectPriority),
+                    PinnedSsids = NormalizeSsidList(prefs.PinnedSsids),
                     PreferredBand = Enum.IsDefined(prefs.PreferredBand) ? prefs.PreferredBand : BandPreference.Any
                 };
                 if (!result.TryAdd(normalized.AdapterId, normalized))
@@ -313,6 +315,20 @@ public sealed class AdapterPreferencesService
         }
         catch (IOException ex) { _log.LogWarning(ex, "Failed to read adapter prefs {Path}", ConfigPath); return new(); }
         catch (UnauthorizedAccessException ex) { _log.LogWarning(ex, "Access denied reading adapter prefs {Path}", ConfigPath); return new(); }
+    }
+
+    private static IReadOnlyList<string> NormalizeSsidList(IReadOnlyList<string?>? ssids)
+    {
+        if (ssids is null) return Array.Empty<string>();
+
+        var normalized = new List<string>(ssids.Count);
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var ssid in ssids)
+        {
+            if (string.IsNullOrEmpty(ssid) || !seen.Add(ssid)) continue;
+            normalized.Add(ssid);
+        }
+        return normalized;
     }
 
     private static string SanitizePreferredBandNumbers(string json, out int sanitizedValueCount)
