@@ -219,6 +219,110 @@ public class AdapterPreferencesLoadGuardTests
         finally { Directory.Delete(dir, recursive: true); }
     }
 
+
+    [Fact]
+    public void SaveWithNullSsidListsNormalizesToEmptyAndConsumersDoNotThrow()
+    {
+        var dir = NewTempDir();
+        try
+        {
+            var path = Path.Combine(dir, "adapters.json");
+            var id = Guid.NewGuid();
+            var svc = new AdapterPreferencesService(configPath: path);
+
+            svc.Save(new AdapterPreferences
+            {
+                AdapterId = id,
+                IsEnabled = true,
+                AutoConnectPriority = null!,
+                PinnedSsids = null!
+            });
+
+            svc.Get(id).AutoConnectPriority.Should().BeEmpty();
+            svc.Get(id).PinnedSsids.Should().BeEmpty();
+            Action isEnabled = () => svc.IsAutoReconnectEnabled(id);
+            Action pickBest = () => svc.PickBestSsid(id, new[] { "Home" });
+            isEnabled.Should().NotThrow();
+            pickBest.Should().NotThrow();
+            svc.IsAutoReconnectEnabled(id).Should().BeFalse();
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    [Fact]
+    public void SaveNormalizesNullEmptyAndDuplicateSsidElementsWithoutChangingValidOrder()
+    {
+        var dir = NewTempDir();
+        try
+        {
+            var path = Path.Combine(dir, "adapters.json");
+            var id = Guid.NewGuid();
+            var svc = new AdapterPreferencesService(configPath: path);
+
+            svc.Save(new AdapterPreferences
+            {
+                AdapterId = id,
+                AutoConnectPriority = new[] { "Home", null!, "", "Cafe", "Home", "home" },
+                PinnedSsids = new[] { null!, "Pinned", "", "Office", "Pinned" }
+            });
+
+            svc.Get(id).AutoConnectPriority.Should().Equal("Home", "Cafe", "home");
+            svc.Get(id).PinnedSsids.Should().Equal("Pinned", "Office");
+
+            var reloaded = new AdapterPreferencesService(configPath: path);
+            reloaded.Get(id).AutoConnectPriority.Should().Equal("Home", "Cafe", "home");
+            reloaded.Get(id).PinnedSsids.Should().Equal("Pinned", "Office");
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    [Fact]
+    public void SetAutoConnectPriorityNormalizesNullEmptyAndDuplicateElements()
+    {
+        var dir = NewTempDir();
+        try
+        {
+            var path = Path.Combine(dir, "adapters.json");
+            var id = Guid.NewGuid();
+            var svc = new AdapterPreferencesService(configPath: path);
+
+            svc.SetAutoConnectPriority(id, new[] { "One", null!, "", "Two", "One", "Three" });
+
+            svc.Get(id).AutoConnectPriority.Should().Equal("One", "Two", "Three");
+
+            svc.SetAutoConnectPriority(id, null!);
+            svc.Get(id).AutoConnectPriority.Should().BeEmpty();
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    [Fact]
+    public void SaveWithUndefinedPreferredBandNormalizesToAnyWithoutLosingEntry()
+    {
+        var dir = NewTempDir();
+        try
+        {
+            var path = Path.Combine(dir, "adapters.json");
+            var id = Guid.NewGuid();
+            var svc = new AdapterPreferencesService(configPath: path);
+
+            svc.Save(new AdapterPreferences
+            {
+                AdapterId = id,
+                CustomLabel = "valid",
+                PreferredBand = (BandPreference)999
+            });
+
+            svc.Get(id).PreferredBand.Should().Be(BandPreference.Any);
+            svc.Get(id).CustomLabel.Should().Be("valid");
+
+            var reloaded = new AdapterPreferencesService(configPath: path);
+            reloaded.Get(id).PreferredBand.Should().Be(BandPreference.Any);
+            reloaded.Get(id).CustomLabel.Should().Be("valid");
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
     private static string NewTempDir()
     {
         var dir = Path.Combine(Path.GetTempPath(), "mwc-tests", Guid.NewGuid().ToString("N"));

@@ -68,10 +68,11 @@ public sealed class AdapterPreferencesService
 
     public void Save(AdapterPreferences prefs)
     {
+        var normalized = NormalizePreferences(prefs);
         List<AdapterPreferences> snapshot;
         lock (_lock)
         {
-            _store[prefs.AdapterId] = prefs;
+            _store[normalized.AdapterId] = normalized;
             snapshot = _store.Values.ToList();
         }
         Persist(snapshot);
@@ -103,7 +104,7 @@ public sealed class AdapterPreferencesService
     }
 
     public void SetAutoConnectPriority(Guid adapterId, IReadOnlyList<string> orderedSsids)
-        => Save(Get(adapterId) with { AutoConnectPriority = orderedSsids.ToList() });
+        => Save(Get(adapterId) with { AutoConnectPriority = orderedSsids });
 
     public void SetBandFilter(Guid adapterId, BandPreference band)
         => Save(Get(adapterId) with { PreferredBand = band });
@@ -280,12 +281,7 @@ public sealed class AdapterPreferencesService
                     skippedNulls++;
                     continue;
                 }
-                var normalized = prefs with
-                {
-                    AutoConnectPriority = NormalizeSsidList(prefs.AutoConnectPriority),
-                    PinnedSsids = NormalizeSsidList(prefs.PinnedSsids),
-                    PreferredBand = Enum.IsDefined(prefs.PreferredBand) ? prefs.PreferredBand : BandPreference.Any
-                };
+                var normalized = NormalizePreferences(prefs);
                 if (!result.TryAdd(normalized.AdapterId, normalized))
                     skippedDuplicates++;
             }
@@ -316,6 +312,14 @@ public sealed class AdapterPreferencesService
         catch (IOException ex) { _log.LogWarning(ex, "Failed to read adapter prefs {Path}", ConfigPath); return new(); }
         catch (UnauthorizedAccessException ex) { _log.LogWarning(ex, "Access denied reading adapter prefs {Path}", ConfigPath); return new(); }
     }
+
+    private static AdapterPreferences NormalizePreferences(AdapterPreferences prefs)
+        => prefs with
+        {
+            AutoConnectPriority = NormalizeSsidList(prefs.AutoConnectPriority),
+            PinnedSsids = NormalizeSsidList(prefs.PinnedSsids),
+            PreferredBand = Enum.IsDefined(prefs.PreferredBand) ? prefs.PreferredBand : BandPreference.Any
+        };
 
     private static IReadOnlyList<string> NormalizeSsidList(IReadOnlyList<string?>? ssids)
     {
