@@ -132,6 +132,64 @@ public class LoadInvariantTests
         finally { Directory.Delete(dir, recursive: true); }
     }
 
+    [Fact]
+    public void WellFormedFilesLoadAllEntriesInOriginalOrder()
+    {
+        var dir = NewTempDir();
+        try
+        {
+            var historyPath = Path.Combine(dir, "history.json");
+            File.WriteAllText(historyPath, """
+            [
+              {
+                "Ssid": "history-first",
+                "LastConnected": "2026-01-02T03:04:05+00:00",
+                "ConnectCount": 3,
+                "FailCount": 1
+              },
+              {
+                "Ssid": "history-second",
+                "LastConnected": "2026-01-01T03:04:05+00:00",
+                "ConnectCount": 2,
+                "FailCount": 0
+              }
+            ]
+            """);
+            var history = new NetworkHistoryService(historyPath: historyPath);
+
+            history.Count.Should().Be(2);
+            history.GetAll().Select(e => e.Ssid).Should().Equal("history-first", "history-second");
+            history.GetEntry("history-first")!.ConnectCount.Should().Be(3);
+            history.GetEntry("history-second")!.ConnectCount.Should().Be(2);
+
+            var statsPath = Path.Combine(dir, "eap-stats.json");
+            File.WriteAllText(statsPath, """
+            [
+              {
+                "Ssid": "eap-first",
+                "EapType": 13,
+                "SuccessCount": 4,
+                "FailCount": 1,
+                "LastAttempt": "2026-01-02T03:04:05+00:00"
+              },
+              {
+                "Ssid": "eap-second",
+                "EapType": 13,
+                "SuccessCount": 2,
+                "FailCount": 0,
+                "LastAttempt": "2026-01-01T03:04:05+00:00"
+              }
+            ]
+            """);
+            var stats = new EapAuthStatsService(statsPath: statsPath);
+
+            stats.GetAll().Select(e => e.Ssid).Should().Equal("eap-first", "eap-second");
+            stats.GetStat("eap-first", EapType.EAP_TLS)!.SuccessCount.Should().Be(4);
+            stats.GetStat("eap-second", EapType.EAP_TLS)!.SuccessCount.Should().Be(2);
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
     private static string NewTempDir()
     {
         var dir = Path.Combine(Path.GetTempPath(), "mwc-load-invariants-" + Guid.NewGuid().ToString("N"));
