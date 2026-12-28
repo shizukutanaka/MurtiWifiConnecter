@@ -191,7 +191,9 @@ public sealed class NetworkHistoryService
             if (list is null) return new();
 
             var result = new List<ConnectionHistoryEntry>(list.Count);
+            var seenSsids = new HashSet<string>(StringComparer.Ordinal);
             var skippedNulls = 0;
+            var skippedDuplicates = 0;
             foreach (var entry in list)
             {
                 if (entry is null)
@@ -199,14 +201,28 @@ public sealed class NetworkHistoryService
                     skippedNulls++;
                     continue;
                 }
-                result.Add(NormalizeLoadedEntry(entry));
+                var normalized = NormalizeLoadedEntry(entry);
+                if (!seenSsids.Add(normalized.Ssid))
+                {
+                    skippedDuplicates++;
+                    continue;
+                }
+                result.Add(normalized);
             }
 
-            if (skippedNulls > 0 || skippedInvalid > 0)
+            var skippedOverLimit = 0;
+            if (result.Count > MaxEntries)
+            {
+                skippedOverLimit = result.Count - MaxEntries;
+                result.RemoveRange(MaxEntries, result.Count - MaxEntries);
+            }
+
+            var skipped = skippedNulls + skippedDuplicates + skippedOverLimit + skippedInvalid;
+            if (skipped > 0)
             {
                 _log.LogWarning(
-                    "Skipped {SkippedCount} history entries in {Path}: {NullCount} null, {InvalidCount} invalid",
-                    skippedNulls + skippedInvalid, HistoryPath, skippedNulls, skippedInvalid);
+                    "Skipped {SkippedCount} history entries in {Path}: {NullCount} null, {DuplicateCount} duplicate SSID, {OverLimitCount} over limit, {InvalidCount} invalid",
+                    skipped, HistoryPath, skippedNulls, skippedDuplicates, skippedOverLimit, skippedInvalid);
             }
             return result;
         }
