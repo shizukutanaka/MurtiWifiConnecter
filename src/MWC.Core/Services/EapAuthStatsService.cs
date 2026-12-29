@@ -137,8 +137,10 @@ public sealed class EapAuthStatsService
             if (list is null) return new();
 
             var result = new List<EapAuthStat>(list.Count);
+            var seenKeys = new HashSet<(string Ssid, EapType EapType)>();
             var skippedNulls = 0;
             var skippedUnknownEapTypes = 0;
+            var skippedDuplicates = 0;
             foreach (var entry in list)
             {
                 if (entry is null)
@@ -151,15 +153,28 @@ public sealed class EapAuthStatsService
                     skippedUnknownEapTypes++;
                     continue;
                 }
-                result.Add(NormalizeLoadedEntry(entry));
+                var normalized = NormalizeLoadedEntry(entry);
+                if (!seenKeys.Add((normalized.Ssid, normalized.EapType)))
+                {
+                    skippedDuplicates++;
+                    continue;
+                }
+                result.Add(normalized);
             }
 
-            var skipped = skippedNulls + skippedInvalid + skippedUnknownEapTypes;
+            var skippedOverLimit = 0;
+            if (result.Count > MaxEntries)
+            {
+                skippedOverLimit = result.Count - MaxEntries;
+                result.RemoveRange(MaxEntries, result.Count - MaxEntries);
+            }
+
+            var skipped = skippedNulls + skippedInvalid + skippedUnknownEapTypes + skippedDuplicates + skippedOverLimit;
             if (skipped > 0)
             {
                 _log.LogWarning(
-                    "Skipped {SkippedCount} EAP stats entries in {Path}: {NullCount} null, {InvalidCount} invalid, {UnknownEnumCount} unknown EAP type",
-                    skipped, StatsPath, skippedNulls, skippedInvalid, skippedUnknownEapTypes);
+                    "Skipped {SkippedCount} EAP stats entries in {Path}: {NullCount} null, {InvalidCount} invalid, {UnknownEnumCount} unknown EAP type, {DuplicateCount} duplicate SSID/EAP type, {OverLimitCount} over limit",
+                    skipped, StatsPath, skippedNulls, skippedInvalid, skippedUnknownEapTypes, skippedDuplicates, skippedOverLimit);
             }
             return result;
         }
